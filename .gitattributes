@@ -1,0 +1,9 @@
+# Normalise text files to LF in the repository and working tree.
+* text=auto eol=lf
+
+# Interop fixtures are signed and hashed byte for byte (TUF metadata,
+# leases, payloads): never convert line endings or diff them as text.
+fixtures/** -text -diff
+
+*.zip binary
+*.png binary

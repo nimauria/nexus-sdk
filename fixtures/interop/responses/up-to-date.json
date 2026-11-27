@@ -1,0 +1,23 @@
+{
+  "protocol": 1,
+  "product": "xenon",
+  "component": "launcher",
+  "channel": "stable",
+  "checkedAt": "2026-06-01T00:00:00.000Z",
+  "status": "up_to_date",
+  "installedRevoked": false,
+  "eligibilityExpired": false,
+  "update": null,
+  "blocked": null,
+  "policy": {
+    "mode": "approval",
+    "checkIntervalSeconds": 21600,
+    "maintenanceWindows": [],
+    "maxDeferralDays": 30,
+    "securityBypassesEligibility": true
+  },
+  "metadata": {
+    "baseUrl": "https://nexus.test/api/distribution/v1/products/xenon/tuf",
+    "rootVersion": 2
+  }
+}

@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output and caches
+dist/
+build/
+coverage/
+.cache/
+*.tsbuildinfo
+.eslintcache
+
+# C++ build trees
+cpp/out/
+cpp/build*/
+CMakeUserPresets.json
+
+# Environment and key material must never be committed
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.pk8
+
+# Logs, editors and operating systems
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

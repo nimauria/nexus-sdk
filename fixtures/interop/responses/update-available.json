@@ -1,0 +1,78 @@
+{
+  "protocol": 1,
+  "product": "xenon",
+  "component": "launcher",
+  "channel": "stable",
+  "checkedAt": "2026-06-01T00:00:00.000Z",
+  "status": "update_available",
+  "installedRevoked": false,
+  "eligibilityExpired": false,
+  "update": {
+    "release": {
+      "releaseId": "61217187-b6c9-4eda-a590-7f1d58f723bd",
+      "component": "launcher",
+      "version": "1.2.0",
+      "publishedAt": "2026-05-30T12:00:00.000Z",
+      "security": false,
+      "mandatory": false,
+      "title": "launcher 1.2.0",
+      "notes": "Release notes",
+      "knownIssues": "",
+      "installNotes": "",
+      "rollbackNotes": "",
+      "artifact": {
+        "targetPath": "launcher/1.2.0/xenon-launcher-1.2.0-windows-x64.zip",
+        "filename": "xenon-launcher-1.2.0-windows-x64.zip",
+        "length": 204923,
+        "sha256": "110503203ff6faa56f641c0530c8dd36582d4f0e5b02c5c025243102143d1013",
+        "url": "/downloads/v1/xenon/110503203ff6faa56f641c0530c8dd36582d4f0e5b02c5c025243102143d1013/xenon-launcher-1.2.0-windows-x64.zip",
+        "platform": {
+          "os": "windows",
+          "arch": "x64"
+        },
+        "mediaType": "application/zip"
+      }
+    },
+    "stepping": false,
+    "mandatory": false,
+    "requires": [
+      {
+        "releaseId": "12c34821-626d-48fa-9f7f-9eabe5f80d52",
+        "component": "runtime",
+        "version": "2.0.0",
+        "publishedAt": "2026-05-30T12:00:00.000Z",
+        "security": false,
+        "mandatory": false,
+        "title": "runtime 2.0.0",
+        "notes": "Release notes",
+        "knownIssues": "",
+        "installNotes": "",
+        "rollbackNotes": "",
+        "artifact": {
+          "targetPath": "runtime/2.0.0/xenon-runtime-2.0.0-windows-x64.zip",
+          "filename": "xenon-runtime-2.0.0-windows-x64.zip",
+          "length": 65543,
+          "sha256": "ee111797da34abadd4212f2ee7753f26a670468b2247f2c610c28e6c6d41455d",
+          "url": "/downloads/v1/xenon/ee111797da34abadd4212f2ee7753f26a670468b2247f2c610c28e6c6d41455d/xenon-runtime-2.0.0-windows-x64.zip",
+          "platform": {
+            "os": "windows",
+            "arch": "x64"
+          },
+          "mediaType": "application/zip"
+        }
+      }
+    ]
+  },
+  "blocked": null,
+  "policy": {
+    "mode": "approval",
+    "checkIntervalSeconds": 21600,
+    "maintenanceWindows": [],
+    "maxDeferralDays": 30,
+    "securityBypassesEligibility": true
+  },
+  "metadata": {
+    "baseUrl": "https://nexus.test/api/distribution/v1/products/xenon/tuf",
+    "rootVersion": 2
+  }
+}

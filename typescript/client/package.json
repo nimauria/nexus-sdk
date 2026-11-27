@@ -1,0 +1,19 @@
+{
+  "name": "@nimauria/nexus-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Nexus client SDK for Node-based products: update checks, TUF verification, verified downloads and licence leases.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nimauria/nexus-sdk.git",
+    "directory": "typescript/client"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@nimauria/nexus-tuf": "workspace:*"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@nimauria/nexus-tuf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TUF 1.0 compatible metadata signing and verification (Ed25519, canonical JSON) for Nexus.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nimauria/nexus-sdk.git",
+    "directory": "typescript/tuf"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "tuf-js": "6.0.3"
+  }
+}

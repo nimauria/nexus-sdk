@@ -1,0 +1,30 @@
+{
+  "signed": {
+    "_type": "nexus-licence-lease",
+    "spec": 1,
+    "leaseId": "41f94f19-d3cf-4ea6-897a-12104a049c7a",
+    "licenceId": "e3939c14-bfa0-4dfb-a48c-c33785ffb598",
+    "product": "studio-lite",
+    "installationId": "0b7e7c43-5d3c-4a43-9f61-7d8e1f2a3b4c",
+    "deviceKeyId": null,
+    "licenceType": "perpetual",
+    "status": "active",
+    "features": [
+      "export",
+      "pro-tools"
+    ],
+    "channels": null,
+    "issuedAt": "2026-05-31T00:00:00.000Z",
+    "refreshAfter": "2026-06-08T00:00:00Z",
+    "validUntil": "2026-07-01T00:00:00.000Z",
+    "licenceExpiresAt": null,
+    "updateEligibleUntil": "2027-06-01T00:00:00.000Z",
+    "supportUntil": null
+  },
+  "signatures": [
+    {
+      "keyid": "1d7a50710883f69b1335d458e5c9004908c8e30d2a628d76bd4552cdab3cbae1",
+      "sig": "9e25f80e3b0723c806f17bef1d74a6cd70cd58cc80da9d82da8d6ec78b1917941efde5d2b42efb0f3d2a16104131bcc35f7961596906f0835c0928718b66f206"
+    }
+  ]
+}
