@@ -63,6 +63,10 @@ void FileTrustStore::save(const std::string &name, std::string_view bytes) {
   write_file_atomic(file(name), bytes);
 }
 
+void FileTrustStore::save_secret(const std::string &name, std::string_view bytes) {
+  write_private_file_atomic(file(name), bytes);
+}
+
 void FileTrustStore::remove(const std::string &name) {
   std::error_code ec;
   std::filesystem::remove(file(name), ec);

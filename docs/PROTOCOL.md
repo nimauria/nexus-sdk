@@ -549,5 +549,6 @@ again.
 ## Interop fixtures
 
 `fixtures/interop/` holds a TUF repository, tampered variants with expected
-error codes, downloads, leases and API responses generated from the
-TypeScript reference implementation. Both SDKs are tested against them.
+error codes, downloads, leases, API responses and lockdown vectors (request
+and response signatures, signed documents, lease evaluation) generated from
+the TypeScript reference implementation. Both SDKs are tested against them.

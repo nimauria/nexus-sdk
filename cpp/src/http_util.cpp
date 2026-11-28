@@ -72,15 +72,17 @@ void throw_for_status(const HttpResponse &response, const std::string &what) {
     text += " (" + code + ")";
   if (!message.empty())
     text += ": " + message.substr(0, 300);
+  if (code.size() > 64)
+    code.resize(64);
   if (status == 400 && code == "unsupported_protocol")
-    throw Error(ErrorCode::unsupported_protocol, text, status);
+    throw Error(ErrorCode::unsupported_protocol, text, status, code);
   if (status == 401 || status == 403)
-    throw Error(ErrorCode::unauthorized, text, status);
+    throw Error(ErrorCode::unauthorized, text, status, code);
   if (status == 404)
-    throw Error(ErrorCode::not_found, text, status);
+    throw Error(ErrorCode::not_found, text, status, code);
   if (status == 408 || status == 429 || (status >= 500 && status <= 599))
-    throw Error(ErrorCode::server_unavailable, text, status);
-  throw Error(ErrorCode::http_error, text, status);
+    throw Error(ErrorCode::server_unavailable, text, status, code);
+  throw Error(ErrorCode::http_error, text, status, code);
 }
 
 } // namespace nexus::detail

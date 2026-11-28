@@ -118,7 +118,7 @@ The running launcher must never overwrite its own executable or DLLs:
    before installing, because the file may have changed since the launcher
    verified it.
 6. After the receipt, report the result with
-   `POST /api/installations/v1/reports` (not wrapped by this SDK yet; it is a
+   `POST /api/installations/v1/reports` (`NexusClient::report_update`, or a
    plain JSON POST through the same transport).
 
 ### 6. Modules and runtime components
@@ -162,6 +162,40 @@ cache is re-verified against the last verified targets when loaded offline.
 `installationId`, the product (when given) and the timestamps, then returns
 `valid`, `refresh_due`, `expired` or `invalid`. The licence `status` and
 `features` are reported, and the product decides how to enforce them.
+
+## Licensed products (lockdown)
+
+A product with `licensingMode` `optional` or `required` (Xenon is free and
+is not affected) must use `nexus::NexusClient` (`nexus/client.hpp`) instead
+of calling the API itself. The server refuses unsigned requests from its
+installations, and the client must verify every response.
+
+1. Create one `NexusClient` with the same transport, a `FileTrustStore` in
+   per-user storage, the shipped root and `options.licensed = true`. Use it
+   for every Nexus call of the product, including update checks and
+   downloads (`check_for_update`, `download`).
+2. On first start, call `register_installation`. It generates the Ed25519
+   installation key, proves possession over a server challenge, and stores
+   the key and token owner-only (mode 0600, or a user-only DACL on Windows;
+   no DPAPI or keyring). Never copy these files to another machine: Nexus
+   treats a second copy of an installation as a clone.
+3. `activate(key)` binds the licence to a device key. Afterwards, call
+   `verify_lease()` at start-up. It works offline. With the network it
+   renews a lease whose signing key was revoked, and it re-syncs key sets
+   older than `metadata_max_age_seconds` (1 hour by default). Call
+   `refresh_lease()` when the state is `refresh_due`. It sends the lease
+   sequence, and optionally an `IntegrityReport` built with
+   `nexus::tree_digest` over the installed files.
+4. Handle `response_signature_invalid` and `endpoint_not_allowed` like a
+   failed update check: keep running and retry later. On
+   `installation_key_missing`, register again. Read the server's reason
+   from `Error::server_code()`.
+5. If the product publishes TLS pins in `nexus/endpoints.json`, enforce
+   them in the transport (`client.endpoints()->pins`). The SDK does not pin
+   by itself.
+
+See [cpp/README.md](../cpp/README.md) ("Licensed products") for the
+details, and [PROTOCOL.md](PROTOCOL.md) for the wire formats.
 
 ## Pointing a fork at another server
 

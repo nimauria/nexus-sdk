@@ -9,7 +9,7 @@
   "eligibilityExpired": false,
   "update": {
     "release": {
-      "releaseId": "61217187-b6c9-4eda-a590-7f1d58f723bd",
+      "releaseId": "8d332519-6ccb-4b6e-b2fe-eda217cea7ca",
       "component": "launcher",
       "version": "1.2.0",
       "publishedAt": "2026-05-30T12:00:00.000Z",
@@ -37,7 +37,7 @@
     "mandatory": false,
     "requires": [
       {
-        "releaseId": "12c34821-626d-48fa-9f7f-9eabe5f80d52",
+        "releaseId": "6e662dc7-1c10-4769-beaa-e9c86afca87d",
         "component": "runtime",
         "version": "2.0.0",
         "publishedAt": "2026-05-30T12:00:00.000Z",

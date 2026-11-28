@@ -9,6 +9,12 @@ error code.
 - All keys were generated in memory for one generator run and then
   discarded. The files contain only public keys, key IDs and signatures; no
   private key or seed is stored anywhere.
+- Exception: `interop/lockdown/vectors.json` checks that both SDKs sign
+  requests byte for byte, so it names two well-known *test* keys by label
+  (seed = sha256(label)). They protect nothing and must never be used outside
+  tests. The same file holds response signature, header parsing, endpoint,
+  tree digest, signed document, lease evaluation and report sanitising
+  vectors for the lockdown of licensed products.
 - The `.zip` files under `interop/downloads/` are deterministic pseudo-random
   bytes, not real archives.
 - The fixture clock is fixed at `2026-06-01T00:00:00Z`; tests inject that time.

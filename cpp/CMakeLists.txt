@@ -45,11 +45,13 @@ endif()
 # --- Library -----------------------------------------------------------------
 add_library(nexus_client STATIC
   src/canonical_json.cpp
+  src/client.cpp
   src/common.cpp
   src/crypto.cpp
   src/http_util.cpp
   src/keys.cpp
   src/licensing.cpp
+  src/lockdown.cpp
   src/tuf.cpp
   src/update_client.cpp
   src/update_plan.cpp
@@ -68,6 +70,10 @@ target_include_directories(nexus_client SYSTEM PUBLIC
 target_include_directories(nexus_client SYSTEM PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
 target_link_libraries(nexus_client PRIVATE nexus_monocypher $<BUILD_INTERFACE:nexus_client_warnings>)
+if(WIN32)
+  # BCryptGenRandom (installation keys, nonces) and the owner-only file DACL.
+  target_link_libraries(nexus_client PRIVATE bcrypt advapi32)
+endif()
 
 install(TARGETS nexus_client nexus_monocypher ARCHIVE DESTINATION lib)
 install(DIRECTORY include/nexus DESTINATION include)
@@ -81,7 +87,9 @@ if(NEXUS_CLIENT_BUILD_TESTS)
     tests/test_canonical.cpp
     tests/test_tuf.cpp
     tests/test_update.cpp
-    tests/test_licensing.cpp)
+    tests/test_licensing.cpp
+    tests/test_lockdown.cpp
+    tests/test_client.cpp)
   target_link_libraries(nexus_client_tests PRIVATE nexus_client nexus_client_warnings)
   target_include_directories(nexus_client_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
   target_compile_definitions(nexus_client_tests PRIVATE

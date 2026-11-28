@@ -8,11 +8,24 @@
 #include <fstream>
 #include <random>
 #include <system_error>
+#include <vector>
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <fcntl.h>
 #include <io.h>
+#if defined(_MSC_VER)
+#pragma comment(lib, "advapi32.lib")
+#endif
 #else
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -40,6 +53,13 @@ const char *to_string(ErrorCode code) noexcept {
   case ErrorCode::io_error: return "io_error";
   case ErrorCode::cancelled: return "cancelled";
   case ErrorCode::invalid_argument: return "invalid_argument";
+  case ErrorCode::response_signature_invalid: return "response_signature_invalid";
+  case ErrorCode::endpoint_not_allowed: return "endpoint_not_allowed";
+  case ErrorCode::api_keys_unavailable: return "api_keys_unavailable";
+  case ErrorCode::installation_key_missing: return "installation_key_missing";
+  case ErrorCode::not_registered: return "not_registered";
+  case ErrorCode::licensing_keys_unavailable: return "licensing_keys_unavailable";
+  case ErrorCode::lease_invalid: return "lease_invalid";
   }
   return "unknown";
 }
@@ -217,16 +237,79 @@ void sync_directory([[maybe_unused]] const std::filesystem::path &directory) {
   }
 #endif
 }
-} // namespace
 
-void write_file_atomic(const std::filesystem::path &path, std::string_view bytes) {
+/// Creates `path` (which must not exist) for writing, owner-only when `secret`.
+std::FILE *create_for_write(const std::filesystem::path &path, bool secret) {
+  if (!secret)
+    return open_for_write(path);
+#ifdef _WIN32
+  // A protected DACL: full control for the current user and SYSTEM, nothing inherited.
+  HANDLE token = nullptr;
+  if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token))
+    return nullptr;
+  DWORD size = 0;
+  GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+  std::vector<unsigned char> user(size);
+  const BOOL have_user =
+      size > 0 && GetTokenInformation(token, TokenUser, user.data(), size, &size);
+  CloseHandle(token);
+  if (!have_user)
+    return nullptr;
+  PSID user_sid = reinterpret_cast<TOKEN_USER *>(user.data())->User.Sid;
+  std::vector<unsigned char> system(SECURITY_MAX_SID_SIZE);
+  DWORD system_size = static_cast<DWORD>(system.size());
+  if (!CreateWellKnownSid(WinLocalSystemSid, nullptr, system.data(), &system_size))
+    return nullptr;
+  PSID system_sid = system.data();
+  const DWORD acl_size = static_cast<DWORD>(sizeof(ACL) + 2 * sizeof(ACCESS_ALLOWED_ACE) +
+                                            GetLengthSid(user_sid) + GetLengthSid(system_sid));
+  std::vector<unsigned char> acl_bytes(acl_size);
+  auto *acl = reinterpret_cast<PACL>(acl_bytes.data());
+  SECURITY_DESCRIPTOR descriptor;
+  if (!InitializeAcl(acl, acl_size, ACL_REVISION) ||
+      !AddAccessAllowedAce(acl, ACL_REVISION, FILE_ALL_ACCESS, user_sid) ||
+      !AddAccessAllowedAce(acl, ACL_REVISION, FILE_ALL_ACCESS, system_sid) ||
+      !InitializeSecurityDescriptor(&descriptor, SECURITY_DESCRIPTOR_REVISION) ||
+      !SetSecurityDescriptorDacl(&descriptor, TRUE, acl, FALSE) ||
+      !SetSecurityDescriptorControl(&descriptor, SE_DACL_PROTECTED, SE_DACL_PROTECTED))
+    return nullptr;
+  SECURITY_ATTRIBUTES attributes{};
+  attributes.nLength = sizeof attributes;
+  attributes.lpSecurityDescriptor = &descriptor;
+  attributes.bInheritHandle = FALSE;
+  HANDLE handle = CreateFileW(path.c_str(), GENERIC_WRITE, 0, &attributes, CREATE_NEW,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+  if (handle == INVALID_HANDLE_VALUE)
+    return nullptr;
+  const int fd = _open_osfhandle(reinterpret_cast<intptr_t>(handle), _O_WRONLY | _O_BINARY);
+  if (fd < 0) {
+    CloseHandle(handle);
+    return nullptr;
+  }
+  std::FILE *file = _fdopen(fd, "wb");
+  if (!file)
+    _close(fd);
+  return file;
+#else
+  const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+  if (fd < 0)
+    return nullptr;
+  (void)::fchmod(fd, 0600); // independent of the umask
+  std::FILE *file = ::fdopen(fd, "wb");
+  if (!file)
+    ::close(fd);
+  return file;
+#endif
+}
+
+void write_atomic(const std::filesystem::path &path, std::string_view bytes, bool secret) {
   const auto directory = path.parent_path();
   std::error_code ec;
   if (!directory.empty())
     std::filesystem::create_directories(directory, ec);
   auto temporary = path;
   temporary += ".tmp-" + random_suffix();
-  std::FILE *file = open_for_write(temporary);
+  std::FILE *file = create_for_write(temporary, secret);
   if (!file)
     throw Error(ErrorCode::io_error, "Cannot create " + temporary.u8string());
   const bool written = std::fwrite(bytes.data(), 1, bytes.size(), file) == bytes.size();
@@ -237,7 +320,8 @@ void write_file_atomic(const std::filesystem::path &path, std::string_view bytes
     throw Error(ErrorCode::io_error, "Cannot write " + temporary.u8string());
   }
   // std::filesystem::rename replaces an existing destination atomically on
-  // POSIX (rename(2)) and Windows (MoveFileExW with MOVEFILE_REPLACE_EXISTING).
+  // POSIX (rename(2)) and Windows (MoveFileExW with MOVEFILE_REPLACE_EXISTING);
+  // the new file keeps its own permissions.
   std::filesystem::rename(temporary, path, ec);
   if (ec) {
     std::error_code ignored;
@@ -245,6 +329,15 @@ void write_file_atomic(const std::filesystem::path &path, std::string_view bytes
     throw Error(ErrorCode::io_error, "Cannot replace " + path.u8string() + ": " + ec.message());
   }
   sync_directory(directory.empty() ? std::filesystem::path(".") : directory);
+}
+} // namespace
+
+void write_file_atomic(const std::filesystem::path &path, std::string_view bytes) {
+  write_atomic(path, bytes, false);
+}
+
+void write_private_file_atomic(const std::filesystem::path &path, std::string_view bytes) {
+  write_atomic(path, bytes, true);
 }
 
 } // namespace nexus

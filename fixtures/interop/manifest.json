@@ -12,8 +12,8 @@
     "snapshotVersion": 2,
     "targetsVersion": 2,
     "rootKeyIdsV2": [
-      "2695cdc2110f93db4c3dd42e23beb8da716636daf150281922b5ec56875559a8",
-      "bdde056ff64c109c453ff3eb1205b5e5a53fd5798a97d838f5e0b8f357017115"
+      "7ed958bc855622dc31e50928c3bcbde6c81c3988b33af02b99893dfaa858c3af",
+      "e5729dbbd5e59dd01549396717db068874c59d6f25a58360f8007366956fc298"
     ],
     "targetsExpires": "2026-08-30T00:00:00Z",
     "rootExpires": "2027-11-23T00:00:00Z",
@@ -213,7 +213,7 @@
       "targetPath": "launcher/1.1.0/xenon-launcher-1.1.0-windows-x64.zip",
       "length": 51200,
       "sha256": "2f6d2028faec02daadf4ae16969a476804abb4ca0b06766a9e792c5d7bf8a954",
-      "releaseId": "d4b5c64f-e907-4170-81ab-71db4413b4ab",
+      "releaseId": "89ee832d-32b8-4ce2-a903-1d9cffaf4b24",
       "file": "downloads/xenon/2f6d2028faec02daadf4ae16969a476804abb4ca0b06766a9e792c5d7bf8a954/xenon-launcher-1.1.0-windows-x64.zip"
     },
     "launcherNew": {
@@ -223,7 +223,7 @@
       "targetPath": "launcher/1.2.0/xenon-launcher-1.2.0-windows-x64.zip",
       "length": 204923,
       "sha256": "110503203ff6faa56f641c0530c8dd36582d4f0e5b02c5c025243102143d1013",
-      "releaseId": "61217187-b6c9-4eda-a590-7f1d58f723bd",
+      "releaseId": "8d332519-6ccb-4b6e-b2fe-eda217cea7ca",
       "file": "downloads/xenon/110503203ff6faa56f641c0530c8dd36582d4f0e5b02c5c025243102143d1013/xenon-launcher-1.2.0-windows-x64.zip"
     },
     "runtime": {
@@ -233,15 +233,15 @@
       "targetPath": "runtime/2.0.0/xenon-runtime-2.0.0-windows-x64.zip",
       "length": 65543,
       "sha256": "ee111797da34abadd4212f2ee7753f26a670468b2247f2c610c28e6c6d41455d",
-      "releaseId": "12c34821-626d-48fa-9f7f-9eabe5f80d52",
+      "releaseId": "6e662dc7-1c10-4769-beaa-e9c86afca87d",
       "file": "downloads/xenon/ee111797da34abadd4212f2ee7753f26a670468b2247f2c610c28e6c6d41455d/xenon-runtime-2.0.0-windows-x64.zip"
     }
   },
   "licensingKeys": {
     "targetPath": "nexus/licensing-keys.json",
-    "file": "downloads/xenon/8a1ece6f440715a7406ca5d42c60919b60a8f9cdbe0ed76f6132deec5790b01d/licensing-keys.json",
+    "file": "downloads/xenon/43dc23c0ae78472c6b9dc14db4818b9fd837f2da732e93567dc30c2a45e4fb73/licensing-keys.json",
     "length": 197,
-    "sha256": "8a1ece6f440715a7406ca5d42c60919b60a8f9cdbe0ed76f6132deec5790b01d"
+    "sha256": "43dc23c0ae78472c6b9dc14db4818b9fd837f2da732e93567dc30c2a45e4fb73"
   },
   "responses": {
     "request": "responses/update-check-request.json",
@@ -250,6 +250,7 @@
     "unsupportedProtocol": "responses/unsupported-protocol.json",
     "serverError": "responses/server-error.json"
   },
+  "lockdown": "lockdown/vectors.json",
   "lease": {
     "installationId": "0b7e7c43-5d3c-4a43-9f61-7d8e1f2a3b4c",
     "product": "studio-lite",
@@ -257,6 +258,9 @@
     "refreshAfter": "2026-06-08T00:00:00Z",
     "validUntil": "2026-07-01T00:00:00.000Z",
     "valid": "lease/valid.json",
+    "deviceBound": "lease/device-bound.json",
+    "suspended": "lease/suspended.json",
+    "sequence": "lease/sequence.json",
     "invalid": {
       "tampered": "lease/tampered.json",
       "unknownKey": "lease/unknown-key.json",

@@ -1,0 +1,772 @@
+{
+  "note": "installationKeyLabel/deviceKeyLabel name well-known TEST keys: seed = sha256(label), PKCS#8 = 302e020100300506032b657004220420 || seed. Never use them outside tests.",
+  "installationKey": {
+    "label": "nexus-interop:installation-key:v1",
+    "publicKey": "xbtIozJxIIkj-lWhWCAaTkuJdRETNyZU4IOj523vkfs",
+    "publicKeyHex": "c5bb48a33271208923fa55a158201a4e4b89751113372654e083a3e76def91fb",
+    "keyId": "e1832b9993028352689b655ce63142c733082814e2f281fffcb559852e2365e5"
+  },
+  "deviceKey": {
+    "label": "nexus-interop:device-key:v1",
+    "publicKey": "SpGEAovvLXL7555ItQH6u5IMxO0D9-OOl6ZIZxIIrWI",
+    "deviceKeyIds": [
+      "437529f553c27057e4c38a74cc46cf1e9259229270a057f43badd405848b6453",
+      "dfe6198ebb64c7df2715bdec71996c709bc6a5cbe1aab182b23993433f2456f8"
+    ]
+  },
+  "activationChallenge": {
+    "installationId": "0b7e7c43-5d3c-4a43-9f61-7d8e1f2a3b4c",
+    "licenceKey": " stud-ab12-cd34-ef56 ",
+    "message": "nexus-activation:v1:0b7e7c43-5d3c-4a43-9f61-7d8e1f2a3b4c:STUD-AB12-CD34-EF56"
+  },
+  "registration": {
+    "product": "studio-lite",
+    "challenge": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+    "message": "nexus-register:v1\nstudio-lite\nBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\nxbtIozJxIIkj-lWhWCAaTkuJdRETNyZU4IOj523vkfs",
+    "proof": "oEMExu9yO-Qu2cJQPm3HWXH9_ansQZBDH7q5d-yo8Zcfa-xCVOsHkejkHMv2LTaGK37mHRVnZW4Nghr9WLpWCw"
+  },
+  "requests": [
+    {
+      "name": "metadata-get",
+      "method": "GET",
+      "url": "https://nexus.test/api/distribution/v1/products/xenon/tuf/timestamp.json",
+      "ts": 1780272000,
+      "nonce": "AAECAwQFBgcICQoLDA0ODw",
+      "body": "",
+      "target": "/api/distribution/v1/products/xenon/tuf/timestamp.json",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "message": "nexus-req:v1\nGET\n/api/distribution/v1/products/xenon/tuf/timestamp.json\n1780272000\nAAECAwQFBgcICQoLDA0ODw\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "SbzTX8fQvD1uH1wVyDTBdZ9C0HsrM98oZuXENB0eZScII2eJMjLifnHGnMRjWIDD8OpRFy1hwiNxa2l1IKgoAg",
+      "header": "keyid=e1832b9993028352689b655ce63142c733082814e2f281fffcb559852e2365e5,ts=1780272000,nonce=AAECAwQFBgcICQoLDA0ODw,sig=SbzTX8fQvD1uH1wVyDTBdZ9C0HsrM98oZuXENB0eZScII2eJMjLifnHGnMRjWIDD8OpRFy1hwiNxa2l1IKgoAg"
+    },
+    {
+      "name": "update-check",
+      "method": "POST",
+      "url": "https://nexus.test/api/distribution/v1/products/xenon/updates/check",
+      "ts": 1780272017,
+      "nonce": "n0nce_with-every_char9",
+      "body": "{\"protocol\":1,\"component\":\"launcher\",\"installedVersion\":\"1.1.0\",\"channel\":\"stable\",\"platform\":{\"os\":\"windows\",\"arch\":\"x64\"},\"updaterVersion\":\"1.0.0\",\"installedComponents\":{\"runtime\":\"1.9.0\"},\"cohortKey\":\"6f1c8a5e-2b7d-4c3a-9e8f-0a1b2c3d4e5f\"}",
+      "target": "/api/distribution/v1/products/xenon/updates/check",
+      "bodySha256": "e32f58154b97f4c6d932123a78ae5b7cd4982c087413257efd46eca1b8649e2b",
+      "message": "nexus-req:v1\nPOST\n/api/distribution/v1/products/xenon/updates/check\n1780272017\nn0nce_with-every_char9\ne32f58154b97f4c6d932123a78ae5b7cd4982c087413257efd46eca1b8649e2b",
+      "signature": "hCokOxoX0tw_jM4686DQ2Eayg1zS204vDYR69dBKO3iMj8vskbUMvraxFHRgZgmSbGI0fWdMgOHef2JdExnbCQ",
+      "header": "keyid=e1832b9993028352689b655ce63142c733082814e2f281fffcb559852e2365e5,ts=1780272017,nonce=n0nce_with-every_char9,sig=hCokOxoX0tw_jM4686DQ2Eayg1zS204vDYR69dBKO3iMj8vskbUMvraxFHRgZgmSbGI0fWdMgOHef2JdExnbCQ"
+    },
+    {
+      "name": "lowercase-method-and-unicode-body",
+      "method": "post",
+      "url": "https://nexus.test/api/licensing/v1/lease",
+      "ts": 1,
+      "nonce": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "body": "{\"note\":\"Éléonore — 日本語 🎮\"}",
+      "target": "/api/licensing/v1/lease",
+      "bodySha256": "927d1836bf0b31c90e395c17a700a87986abf5b16d351cd93932c2a17fe101b5",
+      "message": "nexus-req:v1\nPOST\n/api/licensing/v1/lease\n1\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n927d1836bf0b31c90e395c17a700a87986abf5b16d351cd93932c2a17fe101b5",
+      "signature": "oQcSAfiTt0l5Wum0OE2AZBkhJ0kyBB4RscVC40a-zmDlTlXOoit2NT23EFURdzMK7PBP9XNPRBJbrkM7_mrlDg",
+      "header": "keyid=e1832b9993028352689b655ce63142c733082814e2f281fffcb559852e2365e5,ts=1,nonce=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx,sig=oQcSAfiTt0l5Wum0OE2AZBkhJ0kyBB4RscVC40a-zmDlTlXOoit2NT23EFURdzMK7PBP9XNPRBJbrkM7_mrlDg"
+    },
+    {
+      "name": "path-prefix-and-query",
+      "method": "GET",
+      "url": "https://nexus.test/nexus/api/distribution/v1/products/xenon/tuf/2.root.json?token=abc&x=%20y",
+      "ts": 999999999999,
+      "nonce": "abcdefghijklmnop",
+      "body": "",
+      "target": "/nexus/api/distribution/v1/products/xenon/tuf/2.root.json?token=abc&x=%20y",
+      "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "message": "nexus-req:v1\nGET\n/nexus/api/distribution/v1/products/xenon/tuf/2.root.json?token=abc&x=%20y\n999999999999\nabcdefghijklmnop\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "signature": "h8gSNgPmMU3Tbb9f-IBCnUP3gsl0c_wbfVubmOcKHjH0Yuv6E55VnpqlN8Am6_Uq7VAPQsWZG5JKMD5tCyUSDA",
+      "header": "keyid=e1832b9993028352689b655ce63142c733082814e2f281fffcb559852e2365e5,ts=999999999999,nonce=abcdefghijklmnop,sig=h8gSNgPmMU3Tbb9f-IBCnUP3gsl0c_wbfVubmOcKHjH0Yuv6E55VnpqlN8Am6_Uq7VAPQsWZG5JKMD5tCyUSDA"
+    }
+  ],
+  "apiKeys": [
+    {
+      "keytype": "ed25519",
+      "scheme": "ed25519",
+      "keyval": {
+        "public": "88f6237964411b3f4d9c21cc587a16274c286404e4c27e71c07cefe57dcce028"
+      }
+    }
+  ],
+  "responses": [
+    {
+      "name": "valid",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": true,
+        "keyid": "26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3",
+        "ts": 1780272000
+      }
+    },
+    {
+      "name": "valid-empty-body-201",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=J963ui8LptjXv8YmrhVVWUHuE86mgv7Oczv8DDt2jFJtomvdyXOljOO0-RD7IxxZ4xQRa7yJ864HXEeIloyxCg",
+      "status": 201,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "",
+      "expected": {
+        "ok": true,
+        "keyid": "26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3",
+        "ts": 1780272000
+      }
+    },
+    {
+      "name": "valid-signed-error",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=L8BoEVMMkuYICGvyQGdTw-31SCjoo_bozMl5GgLeVGUFsUnrnmqZ6yFKaafm83hKiuckk1GXiM3pqGFHZlEcCg",
+      "status": 401,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"error\":{\"code\":\"replayed_request\"}}",
+      "expected": {
+        "ok": true,
+        "keyid": "26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3",
+        "ts": 1780272000
+      }
+    },
+    {
+      "name": "valid-spaces-order-extra-param",
+      "header": " sig = pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw ,ext=1,  ts=1780272000\t, keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3 ",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": true,
+        "keyid": "26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3",
+        "ts": 1780272000
+      }
+    },
+    {
+      "name": "valid-unused-trailing-bits",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTD1",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": true,
+        "keyid": "26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3",
+        "ts": 1780272000
+      }
+    },
+    {
+      "name": "tampered-body",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"update_available\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "other-nonce",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0X",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "other-status",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 201,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "other-ts",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272001,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "name": "unknown-key",
+      "header": "keyid=e80a60a5f8e9a8602d3bf9ce9b8df6ada763568eb7d6a2facdd281f50178b92d,ts=1780272000,sig=ulPy4h8PrjKu4TNDZASGRCKcwdZKxzCag8v2DMw66gumim2ZmtzuwXdufaD6Gie4EbyC55Y4uemYMkyM366iCA",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "unknown_key"
+      }
+    },
+    {
+      "name": "missing",
+      "header": "",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "missing"
+      }
+    },
+    {
+      "name": "no-equals",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "duplicate-param",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw,ts=1780272000",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "uppercase-param",
+      "header": "KEYID=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "uppercase-keyid",
+      "header": "keyid=26B86343BCB36A83D1A2E74A2933F46F31FF7219439A5E1057A482102C4306D3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "ts-13-digits",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1234567890123,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "ts-negative",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=-1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "sig-85-chars",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=DnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "sig-standard-base64",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTD+",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "too-long",
+      "header": "keyid=26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3,ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw,ext=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    },
+    {
+      "name": "missing-keyid",
+      "header": "ts=1780272000,sig=pDnWMNTHozTTGH75XEFFE9dT7lnLISwUOSEP99ftaB29wFoEZ2FZsW3PTlJqL5otTX74h28ljvqq0C_fdwBTDw",
+      "status": 200,
+      "nonce": "Qk9ESVNTSUdORURfTk9OQ0U",
+      "body": "{\"protocol\":1,\"product\":\"xenon\",\"component\":\"launcher\",\"channel\":\"stable\",\"checkedAt\":\"2026-06-01T00:00:00.000Z\",\"status\":\"up_to_date\",\"installedRevoked\":false,\"eligibilityExpired\":false,\"update\":null,\"blocked\":null,\"policy\":{\"mode\":\"approval\",\"checkIntervalSeconds\":21600,\"maintenanceWindows\":[],\"maxDeferralDays\":30,\"securityBypassesEligibility\":true},\"metadata\":{\"baseUrl\":\"https://nexus.test/api/distribution/v1/products/xenon/tuf\",\"rootVersion\":2}}",
+      "expected": {
+        "ok": false,
+        "reason": "malformed"
+      }
+    }
+  ],
+  "signatureParams": [
+    {
+      "header": "keyid=a,ts=1,sig=b",
+      "params": {
+        "keyid": "a",
+        "ts": "1",
+        "sig": "b"
+      }
+    },
+    {
+      "header": " a = 1 , b=2=3 ",
+      "params": {
+        "a": "1",
+        "b": "2=3"
+      }
+    },
+    {
+      "header": "a=",
+      "params": {
+        "a": ""
+      }
+    },
+    {
+      "header": "a=1,",
+      "params": null
+    },
+    {
+      "header": "=1",
+      "params": null
+    },
+    {
+      "header": "a=1,a=2",
+      "params": null
+    },
+    {
+      "header": "A=1",
+      "params": null
+    },
+    {
+      "header": "abcdefghijklmnopq=1",
+      "params": null
+    },
+    {
+      "header": "abcdefghijklmnop=1",
+      "params": {
+        "abcdefghijklmnop": "1"
+      }
+    },
+    {
+      "header": "a-b=1",
+      "params": null
+    },
+    {
+      "header": "",
+      "params": null
+    }
+  ],
+  "endpoints": [
+    {
+      "url": "https://updates.example.org",
+      "key": "https://updates.example.org",
+      "origin": "https://updates.example.org"
+    },
+    {
+      "url": "https://Updates.Example.ORG/",
+      "key": "https://updates.example.org",
+      "origin": "https://updates.example.org"
+    },
+    {
+      "url": "https://updates.example.org:443/nexus///",
+      "key": "https://updates.example.org/nexus",
+      "origin": "https://updates.example.org"
+    },
+    {
+      "url": "http://127.0.0.1:8080",
+      "key": "http://127.0.0.1:8080",
+      "origin": "http://127.0.0.1:8080"
+    },
+    {
+      "url": "http://localhost:80/API/",
+      "key": "http://localhost/api",
+      "origin": "http://localhost"
+    },
+    {
+      "url": "https://user:secret@host.example/x/?y=1#z",
+      "key": "https://host.example/x",
+      "origin": "https://host.example"
+    },
+    {
+      "url": "http://[::1]:3000/a",
+      "key": "http://[::1]:3000/a",
+      "origin": "http://[::1]:3000"
+    }
+  ],
+  "treeDigests": [
+    {
+      "name": "empty",
+      "files": [],
+      "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "normalised",
+      "files": [
+        {
+          "path": "./bin\\app.exe",
+          "sha256": "A172CEDCAE47474B615C54D510A5D84A8DEA3032E958587430B413538BE3F333"
+        },
+        {
+          "path": "././README.md",
+          "sha256": "711a6108ba2ce6ca93dd47d6817f2361db10d8ab6eec89460b2dfc2c325efabe"
+        },
+        {
+          "path": "lib/libé.so",
+          "sha256": "76b5a357391276b282a516f54f48ef3c207f46d8192dc58c208d5183d38415f8"
+        },
+        {
+          "path": "bin/App.exe",
+          "sha256": "0d04bfeb7d64b71c74fc925cca93d683154e8cc7e6e5838faced498e34c9984d"
+        }
+      ],
+      "digest": "21ab19601f9d8303e0e83b2f1520a253435d10d81706c74eafd02bf05f711cba"
+    }
+  ],
+  "documents": [
+    {
+      "kind": "endpoints",
+      "name": "valid",
+      "bytes": "{\"_type\":\"nexus-endpoints\",\"version\":2,\"product\":\"xenon\",\"api\":[\"https://updates.example.org\",\"http://127.0.0.1:8080/nexus/\"],\"downloads\":[\"https://cdn.example.org\"],\"pins\":[{\"host\":\"updates.example.org\",\"spkiSha256\":[\"ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\",\"3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\"]}]}",
+      "expected": {
+        "version": 2,
+        "api": [
+          "https://updates.example.org",
+          "http://127.0.0.1:8080/nexus/"
+        ],
+        "downloads": [
+          "https://cdn.example.org"
+        ],
+        "pins": [
+          {
+            "host": "updates.example.org",
+            "spkiSha256": [
+              "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb",
+              "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "endpoints",
+      "name": "other-product",
+      "bytes": "{\"_type\":\"nexus-endpoints\",\"version\":1,\"product\":\"other\",\"api\":[],\"downloads\":[],\"pins\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "endpoints",
+      "name": "ftp-url",
+      "bytes": "{\"_type\":\"nexus-endpoints\",\"version\":1,\"product\":\"xenon\",\"api\":[\"ftp://x.example\"],\"downloads\":[],\"pins\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "endpoints",
+      "name": "pins-missing",
+      "bytes": "{\"_type\":\"nexus-endpoints\",\"version\":1,\"product\":\"xenon\",\"api\":[],\"downloads\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "endpoints",
+      "name": "pin-uppercase-digest",
+      "bytes": "{\"_type\":\"nexus-endpoints\",\"version\":1,\"product\":\"xenon\",\"api\":[],\"downloads\":[],\"pins\":[{\"host\":\"h\",\"spkiSha256\":[\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"]}]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "endpoints",
+      "name": "version-zero",
+      "bytes": "{\"_type\":\"nexus-endpoints\",\"version\":0,\"product\":\"xenon\",\"api\":[],\"downloads\":[],\"pins\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "endpoints",
+      "name": "version-string",
+      "bytes": "{\"_type\":\"nexus-endpoints\",\"version\":\"1\",\"product\":\"xenon\",\"api\":[],\"downloads\":[],\"pins\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "endpoints",
+      "name": "wrong-type",
+      "bytes": "{\"_type\":\"nexus-api-keys\",\"version\":1,\"product\":\"xenon\",\"api\":[],\"downloads\":[],\"pins\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "api-keys",
+      "name": "valid",
+      "bytes": "{\"_type\":\"nexus-api-keys\",\"version\":3,\"product\":\"xenon\",\"keys\":[{\"keytype\":\"ed25519\",\"scheme\":\"ed25519\",\"keyval\":{\"public\":\"88f6237964411b3f4d9c21cc587a16274c286404e4c27e71c07cefe57dcce028\"},\"extra\":\"ignored\"},{\"keytype\":\"ed25519\",\"scheme\":\"ed25519\",\"keyval\":{\"public\":\"e00eabf3b8da2c1c0abae4eac7ad308d89721c59a6c2855771e3154006325cc6\"}}]}",
+      "expected": {
+        "version": 3,
+        "keyids": [
+          "26b86343bcb36a83d1a2e74a2933f46f31ff7219439a5e1057a482102c4306d3",
+          "e80a60a5f8e9a8602d3bf9ce9b8df6ada763568eb7d6a2facdd281f50178b92d"
+        ]
+      }
+    },
+    {
+      "kind": "api-keys",
+      "name": "rsa-key",
+      "bytes": "{\"_type\":\"nexus-api-keys\",\"version\":1,\"product\":\"xenon\",\"keys\":[{\"keytype\":\"rsa\",\"scheme\":\"rsassa-pss-sha256\",\"keyval\":{\"public\":\"x\"}}]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "api-keys",
+      "name": "uppercase-hex",
+      "bytes": "{\"_type\":\"nexus-api-keys\",\"version\":1,\"product\":\"xenon\",\"keys\":[{\"keytype\":\"ed25519\",\"scheme\":\"ed25519\",\"keyval\":{\"public\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}}]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "api-keys",
+      "name": "keys-missing",
+      "bytes": "{\"_type\":\"nexus-api-keys\",\"version\":1,\"product\":\"xenon\"}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "revocations",
+      "name": "valid",
+      "bytes": "{\"_type\":\"nexus-revocations\",\"version\":5,\"product\":\"xenon\",\"licences\":[\"45e66efe-a4bb-4cd2-a9df-2c9c42d7bed8\"],\"installations\":[],\"installationKeys\":[\"e1832b9993028352689b655ce63142c733082814e2f281fffcb559852e2365e5\"]}",
+      "expected": {
+        "version": 5,
+        "licences": [
+          "45e66efe-a4bb-4cd2-a9df-2c9c42d7bed8"
+        ],
+        "installations": [],
+        "installationKeys": [
+          "e1832b9993028352689b655ce63142c733082814e2f281fffcb559852e2365e5"
+        ]
+      }
+    },
+    {
+      "kind": "revocations",
+      "name": "installation-keys-missing",
+      "bytes": "{\"_type\":\"nexus-revocations\",\"version\":1,\"product\":\"xenon\",\"licences\":[],\"installations\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "revocations",
+      "name": "licence-number",
+      "bytes": "{\"_type\":\"nexus-revocations\",\"version\":1,\"product\":\"xenon\",\"licences\":[1],\"installations\":[],\"installationKeys\":[]}",
+      "expected": {
+        "error": true
+      }
+    },
+    {
+      "kind": "revocations",
+      "name": "not-an-object",
+      "bytes": "[]",
+      "expected": {
+        "error": true
+      }
+    }
+  ],
+  "sanitize": {
+    "messages": [
+      {
+        "input": "open /home/user/x.txt: denied by ops@corp.example",
+        "output": "open [path] denied by [email]"
+      },
+      {
+        "input": "D:\\builds\\app.exe failed, see https://x.example/a?token=1 (retry)",
+        "output": "[path] failed, see [url] (retry)"
+      },
+      {
+        "input": "see ../secret/file and \\\\server\\share and ./rel",
+        "output": "see [path] and [path] and [path]"
+      },
+      {
+        "input": "=/etc/hosts,~/notes [/tmp/x] \"C:/y\" (file://z)",
+        "output": "=[path] [[path] \"[path]\" ([url])"
+      },
+      {
+        "input": "a\r\n\tb   c\u0007d ",
+        "output": "a b c d"
+      },
+      {
+        "input": "mail a.b+c@d-e.example.org. then x@y.z1 and q@w.test",
+        "output": "mail [email]. then x@y.z1 and [email]"
+      },
+      {
+        "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+      },
+      {
+        "input": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+        "output": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé…"
+      },
+      {
+        "input": "ftp:// alone and 1http://x and _ab://c",
+        "output": "[url] alone and 1http:[path] and _ab:[path]"
+      },
+      {
+        "input": "...//x ..\\y .../z",
+        "output": "...//x [path] .../z"
+      },
+      {
+        "input": "",
+        "output": ""
+      }
+    ],
+    "codes": [
+      {
+        "input": "Verify_Failed",
+        "output": "verify_failed"
+      },
+      {
+        "input": "bad code!",
+        "output": "unknown"
+      },
+      {
+        "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "output": "unknown"
+      },
+      {
+        "input": "x.y-z_1",
+        "output": "x.y-z_1"
+      }
+    ]
+  },
+  "leases": {
+    "product": "studio-lite",
+    "installationId": "0b7e7c43-5d3c-4a43-9f61-7d8e1f2a3b4c",
+    "licensingKeyIds": [
+      "7de86042fdb8174f58b2d21e0c073c53e7762245292723bad3bf56f136eaab21"
+    ],
+    "evaluations": [
+      {
+        "name": "valid",
+        "file": "lease/valid.json",
+        "device": false,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "valid",
+        "reason": null
+      },
+      {
+        "name": "valid-refresh-due",
+        "file": "lease/valid.json",
+        "device": false,
+        "now": "2026-06-08T00:00:00Z",
+        "state": "refresh_due",
+        "reason": "refresh_due"
+      },
+      {
+        "name": "valid-expired",
+        "file": "lease/valid.json",
+        "device": false,
+        "now": "2026-07-01T00:00:00Z",
+        "state": "expired",
+        "reason": "lease_expired"
+      },
+      {
+        "name": "tampered",
+        "file": "lease/tampered.json",
+        "device": false,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "invalid",
+        "reason": "bad_signature"
+      },
+      {
+        "name": "unknown-key",
+        "file": "lease/unknown-key.json",
+        "device": false,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "invalid",
+        "reason": "bad_signature"
+      },
+      {
+        "name": "wrong-type",
+        "file": "lease/wrong-type.json",
+        "device": false,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "invalid",
+        "reason": "wrong_type"
+      },
+      {
+        "name": "other-installation",
+        "file": "lease/other-installation.json",
+        "device": false,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "invalid",
+        "reason": "wrong_installation"
+      },
+      {
+        "name": "device-bound-without-device",
+        "file": "lease/device-bound.json",
+        "device": false,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "invalid",
+        "reason": "wrong_device"
+      },
+      {
+        "name": "device-bound-with-device",
+        "file": "lease/device-bound.json",
+        "device": true,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "valid",
+        "reason": null
+      },
+      {
+        "name": "suspended",
+        "file": "lease/suspended.json",
+        "device": false,
+        "now": "2026-06-01T00:00:00Z",
+        "state": "invalid",
+        "reason": "licence_suspended"
+      },
+      {
+        "name": "not-yet-valid",
+        "file": "lease/valid.json",
+        "device": false,
+        "now": "2026-05-30T21:36:00Z",
+        "state": "invalid",
+        "reason": "not_yet_valid"
+      }
+    ]
+  }
+}

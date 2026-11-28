@@ -3,6 +3,8 @@
 // "Licence lease"). Licensing keys are trusted only through the signed TUF
 // target `nexus/licensing-keys.json`; a lease is a TUF-style envelope signed
 // by one of those keys over canonical JSON.
+#include <array>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -41,7 +43,11 @@ const char *to_string(LeaseState state) noexcept;
 
 struct LeaseVerification {
   LeaseState state = LeaseState::invalid;
-  std::string reason;            ///< Why the lease is invalid (empty otherwise).
+  /// verify_lease: why the lease is invalid, as text (empty otherwise).
+  /// evaluate_lease / NexusClient::verify_lease: the machine-readable reason
+  /// of the TypeScript client for anything but `valid` (e.g. "bad_signature",
+  /// "signing_key_revoked", "licence_revoked", "refresh_due", "clock_behind").
+  std::string reason;
   nlohmann::json lease;          ///< `signed` document when the signature verified.
   UnixSeconds issued_at = 0, refresh_after = 0, valid_until = 0;
   std::string licence_status;    ///< "active", "suspended", "revoked", "expired".
@@ -57,5 +63,34 @@ struct LeaseVerification {
 LeaseVerification verify_lease(std::string_view envelope_json, const LicensingKeys &keys,
                                std::string_view installation_id, std::string_view product,
                                UnixSeconds now);
+
+/// What a lease must match (evaluateLease in typescript/client/src/lease.ts).
+struct LeaseExpectation {
+  std::vector<PublicKey> keys;
+  std::string product;
+  std::string installation_id;
+  /// Accepted ids of this installation's device key (device_key_ids), or
+  /// nullopt when no device key is held.
+  std::optional<std::vector<std::string>> device_key_ids;
+  UnixSeconds now = 0;
+  /// Tolerated clock skew for `issuedAt` in the future.
+  UnixSeconds clock_skew = 300;
+};
+
+/// Pure, offline lease evaluation with the TypeScript client's rules and
+/// reason codes (never throws): `malformed`, `wrong_type`, `no_trusted_keys`,
+/// `bad_signature`, `unsupported_spec`, `wrong_product`, `wrong_installation`,
+/// `wrong_device`, `licence_suspended` / `licence_revoked` (invalid),
+/// `not_yet_valid`, `licence_expired` / `lease_expired` (expired),
+/// `unknown_status`, `refresh_due`; valid has an empty reason. Unlike
+/// verify_lease, a suspended or revoked licence makes the lease invalid.
+LeaseVerification evaluate_lease(const nlohmann::json &envelope, const LeaseExpectation &expected);
+
+/// Ids under which a device key may appear in `lease.deviceKeyId`: its TUF key
+/// id and the SHA-256 of the raw 32-byte public key.
+std::vector<std::string> device_key_ids(const std::array<std::uint8_t, 32> &raw_public_key);
+
+/// `nexus-activation:v1:<installationId>:<KEY-UPPERCASE>`, signed by a device key at activation.
+std::string activation_challenge(std::string_view installation_id, std::string_view licence_key);
 
 } // namespace nexus

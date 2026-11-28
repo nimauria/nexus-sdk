@@ -58,4 +58,30 @@ FileDigest hash_file(const std::filesystem::path &path,
 bool ed25519_verify(const std::array<std::uint8_t, 32> &public_key, const void *message,
                     std::size_t message_size, const std::array<std::uint8_t, 64> &signature);
 
+/// RFC 8032 Ed25519 key pair from a 32-byte seed (Monocypher
+/// crypto_ed25519_key_pair). `secret_key` is seed || public key.
+void ed25519_key_pair(const std::array<std::uint8_t, 32> &seed,
+                      std::array<std::uint8_t, 64> &secret_key,
+                      std::array<std::uint8_t, 32> &public_key);
+
+/// RFC 8032 Ed25519 signature (deterministic) with a secret key from ed25519_key_pair.
+std::array<std::uint8_t, 64> ed25519_sign(const std::array<std::uint8_t, 64> &secret_key,
+                                          const void *message, std::size_t message_size);
+
+/// Overwrites secret material (Monocypher crypto_wipe; not optimised away).
+void secure_wipe(void *data, std::size_t size) noexcept;
+
+/// Fills `data` from the operating system's CSPRNG (BCryptGenRandom on
+/// Windows, getrandom(2) / getentropy(3) or /dev/urandom elsewhere). Throws
+/// Error(io_error) when no secure source is available; never falls back to a
+/// weaker generator.
+void secure_random(void *data, std::size_t size);
+
+/// Base64url without padding (RFC 4648 §5), as used by the Nexus protocol.
+std::string base64url_encode(const std::uint8_t *data, std::size_t size);
+/// Decodes unpadded base64url. Like Node's Buffer.from(text, "base64url"),
+/// unused low bits of the last character are ignored. nullopt on characters
+/// outside the alphabet, padding or an impossible length (4n+1).
+std::optional<std::vector<std::uint8_t>> base64url_decode(std::string_view text);
+
 } // namespace nexus

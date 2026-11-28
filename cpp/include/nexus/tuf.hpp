@@ -33,13 +33,18 @@ std::uint64_t metadata_limit(Role role) noexcept;
 /// Local persistence for trusted metadata. Rollback protection survives
 /// restarts only if this storage does. Names are the role names ("root",
 /// "timestamp", "snapshot", "targets"); the licensing helper additionally
-/// caches "licensing-keys". Names are short ASCII identifiers.
+/// caches "licensing-keys"; NexusClient keeps its state here too (see
+/// client.hpp). Names are short ASCII identifiers ([a-z0-9_-], at most 64).
 class TrustStore {
 public:
   virtual ~TrustStore() = default;
   virtual std::optional<std::string> load(const std::string &name) = 0;
   virtual void save(const std::string &name, std::string_view bytes) = 0;
   virtual void remove(const std::string &name) = 0;
+  /// Saves a secret (installation token, installation/device key, lease).
+  /// Stores that persist to disk should restrict access to the current
+  /// user; the default stores it like any other entry.
+  virtual void save_secret(const std::string &name, std::string_view bytes) { save(name, bytes); }
 };
 
 class MemoryTrustStore final : public TrustStore {
@@ -50,13 +55,17 @@ public:
   std::map<std::string, std::string> files;
 };
 
-/// Stores `<directory>/<name>.json`, written atomically (temp file + fsync + rename).
+/// Stores `<directory>/<name>.json`, written atomically (temp file + fsync +
+/// rename). Secrets (save_secret) are written owner-only
+/// (write_private_file_atomic: mode 0600 / a user-only DACL); they are not
+/// encrypted at rest.
 class FileTrustStore final : public TrustStore {
 public:
   explicit FileTrustStore(std::filesystem::path directory);
   std::optional<std::string> load(const std::string &name) override;
   void save(const std::string &name, std::string_view bytes) override;
   void remove(const std::string &name) override;
+  void save_secret(const std::string &name, std::string_view bytes) override;
   const std::filesystem::path &directory() const noexcept { return directory_; }
 
 private:
