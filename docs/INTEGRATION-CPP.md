@@ -197,6 +197,65 @@ installations, and the client must verify every response.
 See [cpp/README.md](../cpp/README.md) ("Licensed products") for the
 details, and [PROTOCOL.md](PROTOCOL.md) for the wire formats.
 
+## Official build verification
+
+`nexus::NexusClient::verify_installation` (`nexus/verify.hpp`) checks
+installed files against the signed targets the client trusts. Free products
+such as Xenon need no registration or licence for it.
+
+```cpp
+#include "nexus/nexus.hpp"
+
+nexus::NexusClient client(options); // same transport, store and shipped root as for updates
+
+// Right after a verified install of a tar.gz package (archive paths "xenon-1.2.0/..."):
+const auto baseline = nexus::installed_tree(install_dir, "xenon-1.2.0/");
+// ...store baseline.files (path + sha256) with the installation; optional.
+
+nexus::VerifyInstallationOptions check;
+check.directory = install_dir;
+check.path_prefix = "xenon-1.2.0/";
+check.component = "launcher";
+check.version = "1.2.0";
+check.platform = nexus::Platform{"windows", "x64"};
+check.baseline = stored_baseline; // std::vector<nexus::TreeFile>; used only if it matches the signed tree digest
+const auto result = client.verify_installation(check);
+switch (result.status) {
+case nexus::VerificationStatus::official: /* identical to the signed release */ break;
+case nexus::VerificationStatus::modified: /* offer a repair (re-download) */ break;
+case nexus::VerificationStatus::revoked:  /* Nexus revoked/withdrew it: ask to update */ break;
+case nexus::VerificationStatus::unknown:  /* not a release in the signed metadata */ break;
+}
+for (const auto &file : result.files)
+  log(file.path, nexus::to_string(file.status), file.reason);
+
+// A single downloaded file:
+nexus::VerifyInstallationOptions download;
+download.files = {downloaded_zip};
+client.verify_installation(download);
+```
+
+- `official` means the bytes, or the installed tree of a tar.gz package (via
+  the signed `treeDigest`), equal a target in the current signed metadata.
+  With `component` and `version`, a file with the release's file name but
+  other bytes is `modified` rather than `unknown`.
+- Per file, `missing` and `added` appear when an authenticated baseline is
+  given; without one, a modified tree reports its files as `unknown`.
+- `offline = true` uses the last verified metadata and makes no request;
+  expired metadata never yields `official`.
+- Online, hashes that are not in the signed targets are looked up with
+  `GET /api/distribution/v1/verify/{sha256}` (`check_revocation = false` to
+  skip). Only `revoked` is taken from the answer; `result.revocation` says
+  whether Nexus answered. The publisher must enable public verification for
+  the product; otherwise Nexus answers `unknown`.
+- Only tar.gz packages carry a signed tree digest. Xenon's zip packages can
+  be checked as downloaded files, not once extracted.
+- Run it off the UI thread (it hashes files and may use the network), like
+  every `NexusClient` call.
+
+This is not DRM: a modified launcher can skip the check or fake the badge.
+Show the result, offer a repair, and never refuse to run because of it.
+
 ## Pointing a fork at another server
 
 Free products such as Xenon do not lock the endpoint. A fork can run its own

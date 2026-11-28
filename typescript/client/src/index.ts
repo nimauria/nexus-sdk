@@ -63,6 +63,21 @@ export {
 export { sanitizeErrorCode, sanitizeErrorMessage } from './sanitize.ts';
 export { sha256File } from './files.ts';
 export {
+  evaluateInstallation,
+  installedTree,
+  revocationLookups,
+  type EvaluationContext,
+  type EvaluationInput,
+  type RevokedHash,
+  type FileVerification,
+  type FileVerificationStatus,
+  type InstallationVerification,
+  type InstallationVerificationStatus,
+  type InstalledTree,
+  type TreeVerification,
+  type VerifyInstallationOptions,
+} from './verify.ts';
+export {
   activationChallenge,
   type ArtifactOffer,
   type InstallationCredentials,

@@ -50,6 +50,7 @@
 #include "nexus/transport.hpp"
 #include "nexus/tuf.hpp"
 #include "nexus/update_client.hpp"
+#include "nexus/verify.hpp"
 
 namespace nexus {
 
@@ -187,6 +188,19 @@ public:
 
   /// `POST /api/installations/v1/reports` (signed for licensed products).
   void report_update(const UpdateReport &report);
+
+  /// Official build verification (see verify.hpp): hashes `options.files` and/or the
+  /// installed tree of `options.directory` and checks them against the signed TUF
+  /// targets this client trusts: official, modified, unknown or revoked, with
+  /// per-file detail. Online (default) the metadata is refreshed first; with
+  /// `offline` the last verified metadata is used (an expired copy never yields
+  /// official). Non-official hashes are looked up on Nexus
+  /// (GET /api/distribution/v1/verify/{sha256}?product=...), which can only turn
+  /// them into `revoked`. Works for free products without registration.
+  /// Not DRM: a modified binary can skip or fake this check.
+  /// Throws Error(invalid_argument) without files or directory, network/TUF errors
+  /// from the refresh, Error(unavailable) offline before any verified metadata.
+  InstallationVerification verify_installation(const VerifyInstallationOptions &options);
 
   /// The verified endpoint allowlist and TLS pins (A2/A3), when published.
   std::optional<EndpointsDocument> endpoints();

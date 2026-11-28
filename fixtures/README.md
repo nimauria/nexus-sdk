@@ -10,13 +10,16 @@ error code.
   discarded. The files contain only public keys, key IDs and signatures; no
   private key or seed is stored anywhere.
 - Exception: `interop/lockdown/vectors.json` checks that both SDKs sign
-  requests byte for byte, so it names two well-known *test* keys by label
+  requests byte for byte, so it names two well-known _test_ keys by label
   (seed = sha256(label)). They protect nothing and must never be used outside
   tests. The same file holds response signature, header parsing, endpoint,
   tree digest, signed document, lease evaluation and report sanitising
   vectors for the lockdown of licensed products.
 - The `.zip` files under `interop/downloads/` are deterministic pseudo-random
   bytes, not real archives.
+- `interop/verification/cases.json` holds official build verification vectors:
+  a targets map, file contents (plain text) and the expected result of
+  `evaluateInstallation` / `nexus::evaluate_installation`. No keys are involved.
 - The fixture clock is fixed at `2026-06-01T00:00:00Z`; tests inject that time.
 - The files are hashed and signed byte for byte. `.gitattributes` disables
   line-ending conversion for this folder; do not reformat or edit them.

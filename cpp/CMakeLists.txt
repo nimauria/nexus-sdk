@@ -55,6 +55,7 @@ add_library(nexus_client STATIC
   src/tuf.cpp
   src/update_client.cpp
   src/update_plan.cpp
+  src/verify.cpp
   src/version.cpp)
 add_library(nexus::client ALIAS nexus_client)
 target_compile_features(nexus_client PUBLIC cxx_std_17)
@@ -89,7 +90,8 @@ if(NEXUS_CLIENT_BUILD_TESTS)
     tests/test_update.cpp
     tests/test_licensing.cpp
     tests/test_lockdown.cpp
-    tests/test_client.cpp)
+    tests/test_client.cpp
+    tests/test_verify.cpp)
   target_link_libraries(nexus_client_tests PRIVATE nexus_client nexus_client_warnings)
   target_include_directories(nexus_client_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests)
   target_compile_definitions(nexus_client_tests PRIVATE

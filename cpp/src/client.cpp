@@ -689,6 +689,78 @@ std::optional<RevocationsDocument> NexusClient::revocations() {
 }
 
 // ---------------------------------------------------------------------------
+// Official build verification (#verifyInstallation)
+// ---------------------------------------------------------------------------
+
+InstallationVerification NexusClient::verify_installation(const VerifyInstallationOptions &options) {
+  if (!options.directory && options.files.empty())
+    throw Error(ErrorCode::invalid_argument, "Pass files and/or a directory to verify.");
+  if (!options.offline)
+    (void)refresh_metadata();
+  else
+    ensure_loaded();
+  const auto stored = tuf_->offline_targets();
+  if (!stored)
+    throw Error(ErrorCode::unavailable,
+                "No verified metadata is stored yet: verify online once first.");
+
+  EvaluationInput input;
+  for (const auto &path : options.files) {
+    const auto digest = hash_file(path);
+    const auto text = path.u8string();
+    input.files.push_back({std::string(text.begin(), text.end()), digest.length, digest.sha256});
+  }
+  if (options.directory) {
+    const auto text = options.directory->u8string();
+    input.directory = std::string(text.begin(), text.end());
+    input.tree = installed_tree(*options.directory, options.path_prefix);
+  }
+  const auto now = trusted_now();
+  const bool refreshed = !options.offline;
+  auto result = evaluate_installation(stored->targets, stored->version, stored->expires, input,
+                                      options, now, refreshed);
+  auto lookups = revocation_lookups(result);
+  if (options.offline || !options.check_revocation || lookups.empty())
+    return result;
+
+  // Nexus is asked only about hashes that are not in the signed targets; its
+  // answer can turn them into `revoked`, never into `official`.
+  if (lookups.size() > 20)
+    lookups.resize(20);
+  std::map<std::string, RevokedHash> revoked;
+  std::string revocation = "checked";
+  for (const auto &hash : lookups) {
+    json answer;
+    try {
+      answer = api("GET", "api/distribution/v1/verify/" + hash + "?product=" + product_,
+                   std::nullopt, Auth::none);
+    } catch (const Error &error) {
+      if (error.code() == ErrorCode::response_signature_invalid ||
+          error.code() == ErrorCode::endpoint_not_allowed)
+        throw;
+      revocation = "unavailable";
+      continue;
+    }
+    if (!answer.is_object() || answer.value("status", std::string()) != "revoked" ||
+        !answer.contains("matches") || !answer.at("matches").is_array())
+      continue;
+    for (const auto &match : answer.at("matches")) {
+      if (!match.is_object() || match.value("product", std::string()) != product_)
+        continue;
+      RevokedHash entry;
+      entry.component = match.value("component", std::string());
+      entry.version = match.value("version", std::string());
+      entry.target_path = match.value("targetPath", std::string());
+      entry.withdrawn = match.value("releaseStatus", std::string()) == "withdrawn";
+      revoked.emplace(hash, std::move(entry));
+      break;
+    }
+  }
+  return evaluate_installation(stored->targets, stored->version, stored->expires, input, options,
+                               now, refreshed, revoked, revocation);
+}
+
+// ---------------------------------------------------------------------------
 // Metadata refresh (#refreshMetadata)
 // ---------------------------------------------------------------------------
 

@@ -251,6 +251,7 @@
     "serverError": "responses/server-error.json"
   },
   "lockdown": "lockdown/vectors.json",
+  "verification": "verification/cases.json",
   "lease": {
     "installationId": "0b7e7c43-5d3c-4a43-9f61-7d8e1f2a3b4c",
     "product": "studio-lite",

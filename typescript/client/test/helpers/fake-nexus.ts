@@ -46,6 +46,8 @@ export interface PublishOptions {
   releaseId?: string;
   /** Publish the target but do not offer it via the API (e.g. withdrawn). */
   hidden?: boolean;
+  /** Signed tree digest of the installed package (tar.gz packages). */
+  treeDigest?: string;
 }
 
 export interface FakeRelease {
@@ -110,6 +112,13 @@ export class FakeNexus {
   readonly statuses: Record<string, unknown>[] = [];
   readonly licences = new Map<string, Licence>();
   readonly activations = new Map<string, Activation>();
+  /** Releases revoked/withdrawn (revokeRelease) and signed tree digests, for the verify endpoint. */
+  readonly revoked = new Map<string, 'revoked' | 'withdrawn'>();
+  readonly treeDigests = new Map<string, string>();
+  /** GET /api/distribution/v1/verify answers only when true (the product's public verification switch). */
+  publicVerification = true;
+  /** The verify endpoint answers 503 (other routes unaffected). */
+  verifyUnavailable = false;
   leaseTiming = { refreshMs: 7 * DAY, offlineMs: 30 * DAY };
   /** 'up', 'http503' (every request), 'reset' (destroy connections). */
   mode: 'up' | 'http503' | 'reset' = 'up';
@@ -210,11 +219,28 @@ export class FakeNexus {
         platform: release.platform,
         kind: 'package',
         security: release.security,
+        ...(options.treeDigest ? { treeDigest: options.treeDigest } : {}),
       },
     });
     await this.repo.publish();
     this.releases.push(release);
+    if (options.treeDigest)
+      this.treeDigests.set(release.releaseId, options.treeDigest);
     return release;
+  }
+
+  /**
+   * Revokes or withdraws a release the way the server does: its target leaves
+   * the signed metadata, and the verify endpoint (when public verification is
+   * on) reports its hashes as revoked.
+   */
+  async revokeRelease(
+    release: FakeRelease,
+    status: 'revoked' | 'withdrawn' = 'revoked',
+  ) {
+    delete this.repo.targets[release.targetPath];
+    await this.repo.publish();
+    this.revoked.set(release.releaseId, status);
   }
 
   async publishLicensingKeys(
@@ -445,6 +471,46 @@ export class FakeNexus {
         })
         .end(file);
       return;
+    }
+
+    match = /^\/api\/distribution\/v1\/verify\/([a-f0-9]{64})$/.exec(path);
+    if (match && req.method === 'GET') {
+      if (this.verifyUnavailable)
+        return this.#error(res, 503, 'unavailable', 'Maintenance');
+      const hash = match[1]!;
+      const scoped = url.searchParams.get('product');
+      const enabled =
+        this.publicVerification && (!scoped || scoped === this.product);
+      const describe = (r: FakeRelease, releaseStatus: string) => ({
+        product: this.product,
+        productName: this.product,
+        component: r.component,
+        version: r.version,
+        channels: r.channels,
+        platform: r.platform,
+        filename: r.filename,
+        targetPath: r.targetPath,
+        kind: 'package',
+        matchedBy: r.sha256 === hash ? 'sha256' : 'treeDigest',
+        releaseStatus,
+      });
+      const hits = enabled
+        ? this.releases.filter(
+            (r) =>
+              r.sha256 === hash || this.treeDigests.get(r.releaseId) === hash,
+          )
+        : [];
+      const live = hits.filter((r) => !this.revoked.has(r.releaseId));
+      const gone = hits.filter((r) => this.revoked.has(r.releaseId));
+      return this.#json(res, 200, {
+        sha256: hash,
+        status: live.length ? 'official' : gone.length ? 'revoked' : 'unknown',
+        checkedAt: this.now().toISOString(),
+        matches: live.length
+          ? live.map((r) => describe(r, 'published'))
+          : gone.map((r) => describe(r, this.revoked.get(r.releaseId)!)),
+        metadata: [],
+      });
     }
 
     match =

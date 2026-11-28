@@ -139,9 +139,9 @@ try {
 | `unauthorized`                                                                                                | 401/403 (installation token or licence).                                                 | Re-register or re-activate.                                           |
 | `offer_mismatch`, `downgrade`                                                                                 | The offer disagrees with signed metadata, or it is not newer than the installed version. | Do not install.                                                       |
 | `http_error`, `io_error`, `cancelled`, `invalid_argument`                                                     | Other cases.                                                                             |                                                                       |
-| `response_signature_invalid`, `endpoint_not_allowed`, `api_keys_unavailable`                                   | Lockdown of a licensed product (see below): the response or endpoint cannot be trusted.  | Do not use the response. Keep running.                                |
-| `installation_key_missing`, `not_registered`                                                                    | The installation key is missing, or no installation is registered.                       | Register (again).                                                     |
-| `licensing_keys_unavailable`, `lease_invalid`                                                                   | No verified licensing keys, or Nexus returned a lease that does not verify.              | Apply the product's licence enforcement; retry later.                 |
+| `response_signature_invalid`, `endpoint_not_allowed`, `api_keys_unavailable`                                  | Lockdown of a licensed product (see below): the response or endpoint cannot be trusted.  | Do not use the response. Keep running.                                |
+| `installation_key_missing`, `not_registered`                                                                  | The installation key is missing, or no installation is registered.                       | Register (again).                                                     |
+| `licensing_keys_unavailable`, `lease_invalid`                                                                 | No verified licensing keys, or Nexus returned a lease that does not verify.              | Apply the product's licence enforcement; retry later.                 |
 
 ## Licensed products: `NexusClient` (lockdown)
 
@@ -256,6 +256,33 @@ The building blocks are public in `nexus/lockdown.hpp`: `InstallationKey`,
 `request_signing_message`, `check_response_signature`, `parse_endpoints`,
 `parse_api_keys`, `parse_revocations`, `endpoint_key` and `tree_digest`.
 
+## Official build verification
+
+`NexusClient::verify_installation(VerifyInstallationOptions)`
+(`nexus/verify.hpp`, also included by `nexus/nexus.hpp`) hashes
+`options.files` and/or the installed tree of `options.directory` and checks
+them against the signed targets the client already verifies (refreshed
+first; `offline` uses the last verified metadata). It returns
+`InstallationVerification` with `status` `official`, `modified`, `unknown`
+or `revoked` and per-file `FileVerification` entries (`official`,
+`modified`, `unknown`, `revoked`, `missing`, `added`). It works for free
+products without registration.
+
+- `installed_tree(directory, path_prefix)` hashes every regular file
+  (symbolic links are skipped) into the input of `tree_digest`. Record its
+  files right after a verified install and pass them as `baseline`: a
+  baseline is used only when its tree digest equals the signed one, and
+  then a modified tree reports which files changed.
+- Hashes that are not in the signed targets are looked up with
+  `GET /api/distribution/v1/verify/{sha256}?product=` (unless offline or
+  `check_revocation` is false); the answer can only produce `revoked`.
+- `evaluate_installation` is the pure rule set, tested against
+  `fixtures/interop/verification/cases.json` together with the TypeScript
+  SDK.
+- Not DRM: a modified binary can skip or fake the check. It detects
+  corruption and repackaging, and lets an unmodified client show that it is
+  genuine.
+
 ## What is verified
 
 - **TUF 1.0 workflow** (`TufClient`), the same as `typescript/tuf/src/client.ts`:
@@ -361,3 +388,6 @@ owner-only secret files and free products left unchanged.
 - Secrets in `FileTrustStore` are protected by file permissions only (no
   DPAPI or keyring encryption).
 - `NexusClient` is synchronous and not thread-safe.
+- `verify_installation` checks installed trees only for tar.gz packages (the
+  only ones with a signed tree digest), and cannot detect a binary that skips
+  or fakes the check.

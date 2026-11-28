@@ -13,6 +13,7 @@
 #include "nexus/tuf.hpp"
 #include "nexus/update_client.hpp"
 #include "nexus/update_plan.hpp"
+#include "nexus/verify.hpp"
 #include "nexus/version.hpp"
 
 #define NEXUS_CLIENT_VERSION "0.1.0"

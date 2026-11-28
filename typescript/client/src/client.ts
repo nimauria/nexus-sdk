@@ -86,6 +86,15 @@ import {
   type NexusStateStore,
 } from './store.ts';
 import { compareVersions, isValidVersion } from './versions.ts';
+import {
+  evaluateInstallation,
+  installedTree,
+  revocationLookups,
+  type EvaluationInput,
+  type InstallationVerification,
+  type RevokedHash,
+  type VerifyInstallationOptions,
+} from './verify.ts';
 
 export interface NexusClientOptions {
   /** Distribution service root, e.g. `https://updates.example.org`. */
@@ -638,7 +647,11 @@ export class NexusClient {
     method: 'GET' | 'POST',
     path: string,
     body: unknown,
-    options: { auth: 'required' | 'optional' | 'none'; signal?: AbortSignal },
+    options: {
+      auth: 'required' | 'optional' | 'none';
+      signal?: AbortSignal;
+      query?: Record<string, string>;
+    },
   ): Promise<unknown> {
     const result = await this.#apiRaw(method, path, body, options);
     return this.#parseApi(result);
@@ -674,6 +687,8 @@ export class NexusClient {
       auth: 'required' | 'optional' | 'none';
       signal?: AbortSignal;
       verify?: 'now' | 'deferred';
+      /** Query parameters (the path itself is percent-encoded segment by segment). */
+      query?: Record<string, string>;
     },
   ): Promise<{
     status: number;
@@ -690,6 +705,8 @@ export class NexusClient {
     let lockdown = await this.#lockdownKnown();
     if (lockdown) await this.#assertEndpointAllowed();
     const url = joinUrl(this.#base, path);
+    for (const [k, v] of Object.entries(options.query ?? {}))
+      url.searchParams.set(k, v);
     const bytes =
       body === undefined
         ? new Uint8Array(0)
@@ -1517,6 +1534,105 @@ export class NexusClient {
       );
     }
     return actual;
+  }
+
+  // ------------------------------------------------- official build verification
+
+  /**
+   * Checks installed files (or a given file) against the signed TUF targets
+   * this client trusts: `official` (identical to a signed target, or the
+   * installed tree of a tar.gz package matches its signed tree digest),
+   * `modified` (the expected release's target exists but the bytes differ),
+   * `revoked` (Nexus reports the release as revoked or withdrawn) or
+   * `unknown`. Works for free products; needs no registration or licence.
+   *
+   * Online (default) the metadata is refreshed first; `offline: true` uses
+   * the last verified metadata (an expired copy never yields `official`).
+   *
+   * Not DRM: a modified binary can skip or fake this check. It detects
+   * corruption and third-party repackaging, and lets an unmodified client
+   * show that it is genuine.
+   */
+  async verifyInstallation(
+    options: VerifyInstallationOptions,
+  ): Promise<InstallationVerification> {
+    const paths = options.files ?? [];
+    if (!options.directory && paths.length === 0)
+      throw new TypeError('Pass files and/or a directory to verify.');
+    for (const [name, value] of [
+      ['component', options.component],
+      ['version', options.version],
+    ] as const)
+      if (value !== undefined && (typeof value !== 'string' || !value))
+        throw new TypeError(`${name} must be a non-empty string.`);
+    let targets: TargetsMetadata;
+    if (options.offline) {
+      await this.#exclusive(() => this.#ensureLoaded());
+      const stored = this.#tuf.offlineTargets();
+      if (!stored)
+        throw new NexusUnavailableError(
+          'No verified metadata is stored yet: verify online once first.',
+        );
+      targets = stored.targets;
+    } else targets = await this.refreshMetadata();
+
+    const input: EvaluationInput = { files: [], tree: null };
+    for (const path of paths)
+      input.files.push({ path, ...(await sha256File(path)) });
+    if (options.directory)
+      input.tree = {
+        directory: options.directory,
+        ...(await installedTree(options.directory, {
+          pathPrefix: options.pathPrefix,
+        })),
+      };
+    const context = { now: this.#trustedNow(), refreshed: !options.offline };
+    const result = evaluateInstallation(targets, input, options, context);
+    const lookups = revocationLookups(result);
+    if (options.offline || options.checkRevocation === false || !lookups.length)
+      return result;
+
+    // Nexus is asked only about hashes that are not in the signed targets; its
+    // answer can turn them into `revoked`, never into `official`.
+    const revoked = new Map<string, RevokedHash>();
+    let revocation: InstallationVerification['revocation'] = 'checked';
+    for (const hash of lookups.slice(0, 20)) {
+      let answer: Record<string, unknown>;
+      try {
+        answer = readObject(
+          'verify',
+          await this.#api(
+            'GET',
+            `/api/distribution/v1/verify/${hash}`,
+            undefined,
+            { auth: 'none', query: { product: this.product } },
+          ),
+        );
+      } catch (error) {
+        if (error instanceof NexusVerificationError) throw error;
+        revocation = 'unavailable';
+        continue;
+      }
+      const match = Array.isArray(answer.matches)
+        ? (answer.matches as Record<string, unknown>[]).find(
+            (m) => m && m.product === this.product,
+          )
+        : undefined;
+      if (answer.status === 'revoked' && match)
+        revoked.set(hash, {
+          component: String(match.component),
+          version: String(match.version),
+          targetPath:
+            typeof match.targetPath === 'string' ? match.targetPath : null,
+          releaseStatus:
+            match.releaseStatus === 'withdrawn' ? 'withdrawn' : 'revoked',
+        });
+    }
+    return evaluateInstallation(targets, input, options, {
+      ...context,
+      revoked,
+      revocation,
+    });
   }
 
   // ---------------------------------------------------------------- installations

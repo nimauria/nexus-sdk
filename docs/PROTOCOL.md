@@ -164,6 +164,56 @@ against the downloads base URL. The signed documents `licensing-keys.json`,
 `endpoints.json`, `api-keys.json` and `revocations.json` are served here by
 the sha256 of their signed target, without a token.
 
+### Official build verification
+
+`GET /api/distribution/v1/verify/{sha256}?product={slug}`: anonymous, rate
+limited (429 with `Retry-After`), `Cache-Control: no-store`. `{sha256}` is 64
+hex digits (any case); `product` is optional.
+
+```json
+{
+  "sha256": "<hex>",
+  "status": "official",
+  "checkedAt": "2026-06-01T00:00:00.000Z",
+  "matches": [
+    {
+      "product": "xenon",
+      "productName": "Project Xenon",
+      "component": "launcher",
+      "version": "1.2.0",
+      "channels": ["stable"],
+      "platform": { "os": "windows", "arch": "x64" },
+      "filename": "xenon-launcher-1.2.0-windows-x64.zip",
+      "targetPath": "launcher/1.2.0/xenon-launcher-1.2.0-windows-x64.zip",
+      "kind": "package",
+      "matchedBy": "sha256",
+      "releaseStatus": "published"
+    }
+  ],
+  "metadata": [
+    {
+      "product": "xenon",
+      "targetsVersion": 42,
+      "expires": "2026-08-30T00:00:00Z"
+    }
+  ]
+}
+```
+
+- `official`: the hash is the sha256 of a release target, or the signed
+  `treeDigest` of a tar.gz package target (`matchedBy: "treeDigest"`), in
+  the product's current, verified targets metadata.
+- `revoked`: it belongs to a release that was published and later revoked
+  or withdrawn (`releaseStatus` `revoked` or `withdrawn`).
+- `unknown`: no match. Servers answer only for products whose publisher
+  enabled public verification, so `unknown` also covers products that did
+  not, private products and unpublished releases.
+
+The answer is not a trust decision for clients: SDKs accept a file only
+when it matches their own verified targets, and use this endpoint only to
+report `revoked` for hashes that do not. Servers also serve a page at
+`/verify` that hashes a file in the browser and calls this endpoint.
+
 ### Installations
 
 - `GET /api/installations/v1/challenge` returns `{ "challenge", "expiresAt" }`:

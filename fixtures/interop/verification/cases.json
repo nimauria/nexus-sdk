@@ -1,0 +1,602 @@
+{
+  "note": "Official build verification vectors: targets (the signed part of targets metadata), inputs (file contents as UTF-8 text; tree files relative to the installed directory, reported with pathPrefix), and the expected result of evaluateInstallation / nexus::evaluate_installation.",
+  "now": "2026-06-01T00:00:00Z",
+  "pathPrefix": "xenon-1.0.0/",
+  "targets": {
+    "_type": "targets",
+    "spec_version": "1.0.31",
+    "version": 7,
+    "expires": "2026-12-01T00:00:00Z",
+    "targets": {
+      "launcher/1.0.0/XenonSetup-1.0.0.exe": {
+        "length": 17,
+        "hashes": {
+          "sha256": "3b91fb80e5cc3d2acd84acb20885468e0433ba9c1f6beea7545e8a54acfeb581"
+        },
+        "custom": {
+          "nexus": {
+            "releaseId": "5d1a0c8e-3f2b-4c6d-9e7f-0a1b2c3d4e5f",
+            "component": "launcher",
+            "version": "1.0.0",
+            "channels": [
+              "stable"
+            ],
+            "platform": {
+              "os": "windows",
+              "arch": "x64"
+            },
+            "kind": "installer",
+            "security": false
+          }
+        }
+      },
+      "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz": {
+        "length": 2048,
+        "hashes": {
+          "sha256": "2254ad40511b4f3c740ad1686efb077270de3c9e5b07ac3159e1b7c4edc4945c"
+        },
+        "custom": {
+          "nexus": {
+            "releaseId": "5d1a0c8e-3f2b-4c6d-9e7f-0a1b2c3d4e5f",
+            "component": "launcher",
+            "version": "1.0.0",
+            "channels": [
+              "stable"
+            ],
+            "platform": {
+              "os": "linux",
+              "arch": "x64"
+            },
+            "kind": "package",
+            "security": false,
+            "treeDigest": "1a3379c85dc5514adcffc442398363d295728b867f2728cc7377095ed7b91e69"
+          }
+        }
+      },
+      "nexus/licensing-keys.json": {
+        "length": 2,
+        "hashes": {
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "name": "installer-official",
+      "files": [
+        {
+          "path": "downloads/XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0"
+        }
+      ],
+      "expected": {
+        "status": "official",
+        "release": "launcher/1.0.0/XenonSetup-1.0.0.exe",
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "downloads/XenonSetup-1.0.0.exe",
+            "status": "official",
+            "targetPath": "launcher/1.0.0/XenonSetup-1.0.0.exe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "installer-modified",
+      "files": [
+        {
+          "path": "mirror\\XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0 + adware"
+        }
+      ],
+      "options": {
+        "component": "launcher",
+        "version": "1.0.0"
+      },
+      "expected": {
+        "status": "modified",
+        "release": "launcher/1.0.0/XenonSetup-1.0.0.exe",
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "mirror\\XenonSetup-1.0.0.exe",
+            "status": "modified",
+            "targetPath": "launcher/1.0.0/XenonSetup-1.0.0.exe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unknown-without-expected-release",
+      "files": [
+        {
+          "path": "XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0 + adware"
+        }
+      ],
+      "expected": {
+        "status": "unknown",
+        "release": null,
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "XenonSetup-1.0.0.exe",
+            "status": "unknown",
+            "targetPath": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "platform-narrows-matching",
+      "files": [
+        {
+          "path": "XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0"
+        }
+      ],
+      "options": {
+        "platform": {
+          "os": "linux",
+          "arch": "x64"
+        }
+      },
+      "expected": {
+        "status": "unknown",
+        "release": null,
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "XenonSetup-1.0.0.exe",
+            "status": "unknown",
+            "targetPath": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "mixed-files-worst-wins",
+      "files": [
+        {
+          "path": "a/XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0"
+        },
+        {
+          "path": "b/XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0 + adware"
+        }
+      ],
+      "options": {
+        "component": "launcher",
+        "version": "1.0.0"
+      },
+      "expected": {
+        "status": "modified",
+        "release": "launcher/1.0.0/XenonSetup-1.0.0.exe",
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "a/XenonSetup-1.0.0.exe",
+            "status": "official",
+            "targetPath": "launcher/1.0.0/XenonSetup-1.0.0.exe"
+          },
+          {
+            "source": "file",
+            "path": "b/XenonSetup-1.0.0.exe",
+            "status": "modified",
+            "targetPath": "launcher/1.0.0/XenonSetup-1.0.0.exe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tree-official",
+      "tree": [
+        [
+          "xenon",
+          "launcher binary 1.0.0"
+        ],
+        [
+          "lib/core.so",
+          "core library"
+        ],
+        [
+          "data/README",
+          "read me"
+        ]
+      ],
+      "options": {
+        "component": "launcher",
+        "version": "1.0.0",
+        "platform": {
+          "os": "linux",
+          "arch": "x64"
+        }
+      },
+      "expected": {
+        "status": "official",
+        "release": "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz",
+        "tree": {
+          "status": "official",
+          "baseline": "none"
+        },
+        "files": [
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/xenon",
+            "status": "official",
+            "targetPath": "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz"
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/lib/core.so",
+            "status": "official",
+            "targetPath": "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz"
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/data/README",
+            "status": "official",
+            "targetPath": "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tree-modified-without-baseline",
+      "tree": [
+        [
+          "xenon",
+          "launcher binary 1.0.0"
+        ],
+        [
+          "lib/core.so",
+          "patched core"
+        ],
+        [
+          "extra.dll",
+          "injected"
+        ]
+      ],
+      "options": {
+        "component": "launcher",
+        "version": "1.0.0",
+        "platform": {
+          "os": "linux",
+          "arch": "x64"
+        }
+      },
+      "expected": {
+        "status": "modified",
+        "release": "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz",
+        "tree": {
+          "status": "modified",
+          "baseline": "none"
+        },
+        "files": [
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/xenon",
+            "status": "unknown",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/lib/core.so",
+            "status": "unknown",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/extra.dll",
+            "status": "unknown",
+            "targetPath": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "tree-modified-with-authenticated-baseline",
+      "tree": [
+        [
+          "xenon",
+          "launcher binary 1.0.0"
+        ],
+        [
+          "lib/core.so",
+          "patched core"
+        ],
+        [
+          "extra.dll",
+          "injected"
+        ]
+      ],
+      "options": {
+        "component": "launcher",
+        "version": "1.0.0",
+        "platform": {
+          "os": "linux",
+          "arch": "x64"
+        },
+        "baseline": [
+          {
+            "path": "xenon-1.0.0/xenon",
+            "sha256": "92e8d5fcb4d3b1cd0ca03a40c8bc2c6d9629d44a254fbc80a4d7afa9d020a8b7"
+          },
+          {
+            "path": "xenon-1.0.0/lib/core.so",
+            "sha256": "a05202d1b36278080903ce809ec193799c0384b143bc2f0d81f73bbf09ca69e0"
+          },
+          {
+            "path": "xenon-1.0.0/data/README",
+            "sha256": "3f22095641508576e91dc7c6c7f7e08a093985d53ea998043c6619ad240dc92c"
+          }
+        ]
+      },
+      "expected": {
+        "status": "modified",
+        "release": "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz",
+        "tree": {
+          "status": "modified",
+          "baseline": "authenticated"
+        },
+        "files": [
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/xenon",
+            "status": "official",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/lib/core.so",
+            "status": "modified",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/extra.dll",
+            "status": "added",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/data/README",
+            "status": "missing",
+            "targetPath": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "tree-forged-baseline-rejected",
+      "tree": [
+        [
+          "xenon",
+          "launcher binary 1.0.0"
+        ],
+        [
+          "lib/core.so",
+          "patched core"
+        ],
+        [
+          "extra.dll",
+          "injected"
+        ]
+      ],
+      "options": {
+        "component": "launcher",
+        "version": "1.0.0",
+        "platform": {
+          "os": "linux",
+          "arch": "x64"
+        },
+        "baseline": [
+          {
+            "path": "xenon-1.0.0/xenon",
+            "sha256": "92e8d5fcb4d3b1cd0ca03a40c8bc2c6d9629d44a254fbc80a4d7afa9d020a8b7"
+          }
+        ]
+      },
+      "expected": {
+        "status": "modified",
+        "release": "launcher/1.0.0/xenon-1.0.0-linux-x64.tar.gz",
+        "tree": {
+          "status": "modified",
+          "baseline": "rejected"
+        },
+        "files": [
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/xenon",
+            "status": "unknown",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/lib/core.so",
+            "status": "unknown",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/extra.dll",
+            "status": "unknown",
+            "targetPath": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "tree-unknown-without-expected-release",
+      "tree": [
+        [
+          "xenon",
+          "launcher binary 1.0.0"
+        ],
+        [
+          "lib/core.so",
+          "patched core"
+        ],
+        [
+          "extra.dll",
+          "injected"
+        ]
+      ],
+      "expected": {
+        "status": "unknown",
+        "release": null,
+        "tree": {
+          "status": "unknown",
+          "baseline": "none"
+        },
+        "files": [
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/xenon",
+            "status": "unknown",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/lib/core.so",
+            "status": "unknown",
+            "targetPath": null
+          },
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/extra.dll",
+            "status": "unknown",
+            "targetPath": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "file-revoked",
+      "files": [
+        {
+          "path": "old/XenonSetup-0.9.0.exe",
+          "content": "not a release"
+        }
+      ],
+      "revoked": [
+        {
+          "sha256": "65d023641d46a27ecb445a94efabd5f09eacd1e0a467685554d664dba2e7caf0",
+          "component": "launcher",
+          "version": "0.9.0",
+          "targetPath": "launcher/0.9.0/XenonSetup-0.9.0.exe",
+          "releaseStatus": "withdrawn"
+        }
+      ],
+      "expected": {
+        "status": "revoked",
+        "release": null,
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "old/XenonSetup-0.9.0.exe",
+            "status": "revoked",
+            "targetPath": "launcher/0.9.0/XenonSetup-0.9.0.exe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "tree-revoked",
+      "tree": [
+        [
+          "xenon",
+          "launcher binary 0.9.0"
+        ]
+      ],
+      "revoked": [
+        {
+          "sha256": "b3853fccd0eb17745be0cf4da33ddff67a5692ba23236b44b959ff4aad9fc842",
+          "component": "launcher",
+          "version": "0.9.0",
+          "targetPath": "launcher/0.9.0/xenon-0.9.0-linux-x64.tar.gz",
+          "releaseStatus": "revoked"
+        }
+      ],
+      "expected": {
+        "status": "revoked",
+        "release": null,
+        "tree": {
+          "status": "revoked",
+          "baseline": "none"
+        },
+        "files": [
+          {
+            "source": "tree",
+            "path": "xenon-1.0.0/xenon",
+            "status": "revoked",
+            "targetPath": "launcher/0.9.0/xenon-0.9.0-linux-x64.tar.gz"
+          }
+        ]
+      }
+    },
+    {
+      "name": "official-hash-is-never-revoked",
+      "files": [
+        {
+          "path": "XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0"
+        }
+      ],
+      "revoked": [
+        {
+          "sha256": "3b91fb80e5cc3d2acd84acb20885468e0433ba9c1f6beea7545e8a54acfeb581",
+          "component": "launcher",
+          "version": "1.0.0",
+          "targetPath": "launcher/1.0.0/XenonSetup-1.0.0.exe",
+          "releaseStatus": "revoked"
+        }
+      ],
+      "expected": {
+        "status": "official",
+        "release": "launcher/1.0.0/XenonSetup-1.0.0.exe",
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "XenonSetup-1.0.0.exe",
+            "status": "official",
+            "targetPath": "launcher/1.0.0/XenonSetup-1.0.0.exe"
+          }
+        ]
+      }
+    },
+    {
+      "name": "expired-metadata-is-never-official",
+      "now": "2026-12-01T00:00:00Z",
+      "files": [
+        {
+          "path": "XenonSetup-1.0.0.exe",
+          "content": "xenon setup 1.0.0"
+        }
+      ],
+      "expected": {
+        "status": "unknown",
+        "release": "launcher/1.0.0/XenonSetup-1.0.0.exe",
+        "tree": null,
+        "files": [
+          {
+            "source": "file",
+            "path": "XenonSetup-1.0.0.exe",
+            "status": "official",
+            "targetPath": "launcher/1.0.0/XenonSetup-1.0.0.exe"
+          }
+        ]
+      }
+    }
+  ]
+}

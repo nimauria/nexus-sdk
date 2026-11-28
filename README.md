@@ -42,6 +42,28 @@ Apps **fail closed for updates** (nothing unverified is ever installed) and
 **fail open for running** (an unreachable server or expired metadata never
 stops a working installation).
 
+## Official build verification
+
+Both SDKs can show whether an installed or downloaded build is genuine:
+`verifyInstallation()` (TypeScript) and `NexusClient::verify_installation()`
+(C++) hash the given files, or the installed package directory, and compare
+them with the signed TUF targets the client already verifies. The result is
+`official`, `modified`, `unknown` or `revoked`, with per-file detail. It works
+for free products, without registration or a licence, and adds no new trust:
+the answer comes from the same signed metadata that gates updates. Nexus is
+asked only whether a non-matching hash belongs to a revoked or withdrawn
+release, and that answer can never make anything `official`.
+
+**This is not DRM.** A modified binary can skip the check or fake its
+result. It detects corrupted installations and repackaged copies, and lets
+an unmodified client show that it is genuine. Users who do not trust the
+binary in front of them can use the publisher's verify page instead
+(`/verify` on the downloads host, when the publisher enables it), which
+hashes a file in the browser and checks it against the same metadata.
+
+See [TypeScript integration](docs/INTEGRATION-TYPESCRIPT.md#official-build-verification)
+and [C++ integration](docs/INTEGRATION-CPP.md#official-build-verification).
+
 ## Forks of free apps
 
 Free, open-source apps (such as Project Xenon) do not lock the update

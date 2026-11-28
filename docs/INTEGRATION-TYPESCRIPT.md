@@ -134,6 +134,63 @@ Licensing keys are trusted only through the signed TUF target
 features according to the product's own policy, never stop an installation
 from running.
 
+## Official build verification
+
+`verifyInstallation()` checks installed files against the signed targets the
+client trusts. No registration or licence is needed.
+
+```ts
+import { NexusClient, installedTree } from '@nimauria/nexus-client';
+
+// Right after a verified install of a tar.gz package (installed with
+// stripComponents: 1, so archive paths start with "app-1.2.0/"):
+const baseline = (await installedTree(installDir, { pathPrefix: 'app-1.2.0/' }))
+  .files;
+await saveSomewhere(baseline); // optional: lets a later check name changed files
+
+// Later, e.g. from an "About" dialog:
+const result = await client.verifyInstallation({
+  directory: installDir,
+  pathPrefix: 'app-1.2.0/',
+  component: 'app',
+  version: '1.2.0',
+  platform: { os: 'linux', arch: 'x64' },
+  baseline, // used only if its tree digest equals the signed one
+});
+switch (result.status) {
+  case 'official': // identical to the signed release
+  case 'modified': // the release exists but the files differ: offer a repair
+  case 'revoked': // Nexus revoked or withdrew this release: ask to update
+  case 'unknown': // not a release in the signed metadata
+}
+for (const f of result.files) console.log(f.path, f.status, f.reason);
+
+// A single downloaded file (installer, archive, single-file binary):
+await client.verifyInstallation({ files: ['/downloads/AppSetup-1.2.0.exe'] });
+```
+
+- `official`: the bytes (or the installed tree of a tar.gz package, through
+  the signed `treeDigest`) equal a target in the current signed metadata.
+  `component`, `version` and `platform` narrow the match; with a component
+  and a version, a file with the release's file name but other bytes is
+  `modified` rather than `unknown`.
+- Per-file statuses add `missing` and `added` when an authenticated baseline
+  is given. Without a baseline, a modified tree reports its files as
+  `unknown`: the signed tree digest says that something changed, not what.
+- `offline: true` uses the last verified metadata and does not contact
+  Nexus; metadata that has expired never yields `official`.
+- Online, hashes that are not in the signed targets are looked up with
+  `GET /api/distribution/v1/verify/{sha256}` (`checkRevocation: false` to
+  skip). Only `revoked` is taken from the answer; `result.revocation` tells
+  whether Nexus answered. The publisher must have enabled public
+  verification for the product, otherwise Nexus answers `unknown`.
+- Only tar.gz packages carry a signed tree digest. For other formats, check
+  the downloaded file itself.
+
+This is not DRM: a modified application can skip the check or fake its
+result. Show the result to the user; never stop a working installation
+because of it.
+
 ## Pointing at your own server
 
 `baseUrl` (and `downloadsBaseUrl` or `allowedDownloadOrigins` for a CDN) can

@@ -211,6 +211,30 @@ public:
     return r;
   }
 
+  /// Official build verification: GET /api/distribution/v1/verify answers only when
+  /// true (the product's public verification switch); 503 when verify_unavailable.
+  bool public_verification = true;
+  bool verify_unavailable = false;
+  struct RevokedEntry {
+    Release release;
+    std::string status; ///< "revoked" or "withdrawn"
+  };
+  std::map<std::string, RevokedEntry> revoked_hashes; ///< by artifact sha256 and tree digest
+
+  /// Revokes (or withdraws) a release the way the server does: its target leaves the
+  /// signed metadata and the verify endpoint reports its hashes as revoked.
+  void revoke_release(const Release &release, bool withdrawn = false) {
+    const auto found = targets.find(release.path);
+    if (found == targets.end())
+      throw std::runtime_error("unknown release " + release.path);
+    const RevokedEntry entry{release, withdrawn ? "withdrawn" : "revoked"};
+    revoked_hashes[nexus::sha256_hex(found->second.bytes)] = entry;
+    if (!release.tree_digest.empty())
+      revoked_hashes[release.tree_digest] = entry;
+    targets.erase(found);
+    publish();
+  }
+
   nlohmann::json lease_for(const std::string &installation_id, const FakeActivation &activation,
                            const TestSigner &signer) const {
     const nlohmann::json lease{{"_type", "nexus-licence-lease"},
@@ -358,6 +382,46 @@ private:
 
   nexus::HttpResponse route(const nexus::HttpRequest &request, const std::string &path,
                             bool &product_known) {
+    const std::string verify = "/api/distribution/v1/verify/";
+    if (path.rfind(verify, 0) == 0 && request.method == "GET") {
+      if (verify_unavailable)
+        return error(503, "unavailable");
+      const auto rest = path.substr(verify.size());
+      const auto q = rest.find('?');
+      const auto hash = rest.substr(0, q);
+      const auto query = q == std::string::npos ? std::string() : rest.substr(q + 1);
+      const bool scoped = query.empty() || query == "product=" + product;
+      product_known = scoped;
+      auto matches = nlohmann::json::array();
+      std::string status = "unknown";
+      const auto describe = [&](const Release &r, const std::string &release_status) {
+        return nlohmann::json{{"product", product},     {"productName", product},
+                              {"component", r.component}, {"version", r.version},
+                              {"channels", {"stable"}},   {"platform", {{"os", "linux"}, {"arch", "x64"}}},
+                              {"filename", r.filename},   {"targetPath", r.path},
+                              {"kind", "package"},        {"matchedBy", "sha256"},
+                              {"releaseStatus", release_status}};
+      };
+      if (public_verification && scoped) {
+        for (const auto &r : releases) {
+          const auto t = targets.find(r.path);
+          if (t != targets.end() &&
+              (nexus::sha256_hex(t->second.bytes) == hash || r.tree_digest == hash))
+            matches.push_back(describe(r, "published"));
+        }
+        if (!matches.empty())
+          status = "official";
+        else if (const auto gone = revoked_hashes.find(hash); gone != revoked_hashes.end()) {
+          status = "revoked";
+          matches.push_back(describe(gone->second.release, gone->second.status));
+        }
+      }
+      return ok({{"sha256", hash},
+                 {"status", status},
+                 {"checkedAt", nexus::format_utc(clock.value)},
+                 {"matches", matches},
+                 {"metadata", nlohmann::json::array()}});
+    }
     const std::string tuf = "/api/distribution/v1/products/" + product + "/tuf/";
     if (path.rfind(tuf, 0) == 0) {
       if (authenticate(request))
