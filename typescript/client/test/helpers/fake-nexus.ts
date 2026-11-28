@@ -1,4 +1,10 @@
-import { randomBytes, randomUUID, verify } from 'node:crypto';
+import {
+  createPrivateKey,
+  randomBytes,
+  randomUUID,
+  sign,
+  verify,
+} from 'node:crypto';
 import {
   createServer,
   type IncomingMessage,
@@ -17,6 +23,7 @@ import {
 } from '@nimauria/nexus-tuf';
 import { compareVersions } from '../../src/versions.ts';
 import type { LeaseDocument } from '../../src/lease.ts';
+import { responseSigningMessage } from '../../src/lockdown.ts';
 import {
   DAY,
   TestRepository,
@@ -111,6 +118,12 @@ export class FakeNexus {
   mutateCheck:
     ((response: Record<string, unknown>) => Record<string, unknown>) | null =
     null;
+  /**
+   * Signs API responses to requests carrying `Nexus-Request-Nonce` with this
+   * key (A5), like a licensed product. Null: responses are unsigned.
+   */
+  apiSigner: InMemorySigner | null = null;
+  readonly #nonces = new WeakMap<ServerResponse, string>();
   /** Redirect API requests to this absolute URL prefix (cross-origin redirect tests). */
   redirectApiTo: string | null = null;
   readonly download = {
@@ -211,6 +224,21 @@ export class FakeNexus {
     await this.repo.publish();
   }
 
+  /** Publishes the signed protection document `nexus/api-keys.json` (lockdown). */
+  async publishApiKeys(keys: TufKey[], version: number) {
+    this.repo.addTarget(
+      'nexus/api-keys.json',
+      JSON.stringify({
+        _type: 'nexus-api-keys',
+        version,
+        product: this.product,
+        keys,
+      }),
+      { nexus: { kind: 'protection', document: 'api-keys', version } },
+    );
+    await this.repo.publish();
+  }
+
   addLicence(licenceKey: string, licence: Partial<Licence> = {}): Licence {
     const record: Licence = {
       licenceId: randomUUID(),
@@ -261,11 +289,28 @@ export class FakeNexus {
 
   #json(res: ServerResponse, status: number, body: unknown) {
     const data = Buffer.from(JSON.stringify(body));
-    res.writeHead(status, {
+    const headers: Record<string, string | number> = {
       'Content-Type': 'application/json',
       'Content-Length': data.length,
       'X-Request-Id': randomUUID(),
-    });
+    };
+    const nonce = this.#nonces.get(res);
+    if (this.apiSigner && nonce) {
+      const ts = Math.floor(this.now().getTime() / 1000);
+      const key = createPrivateKey({
+        key: this.apiSigner.exportPkcs8(),
+        format: 'der',
+        type: 'pkcs8',
+      });
+      const sig = sign(
+        null,
+        Buffer.from(responseSigningMessage(status, nonce, ts, data), 'utf8'),
+        key,
+      ).toString('base64url');
+      headers['Nexus-Response-Signature'] =
+        `keyid=${this.apiSigner.keyid},ts=${ts},sig=${sig}`;
+    }
+    res.writeHead(status, headers);
     res.end(data);
   }
 
@@ -354,6 +399,8 @@ export class FakeNexus {
     const url = new URL(req.url ?? '/', 'http://fake');
     const path = url.pathname;
     const body = req.method === 'POST' ? await this.#body(req) : null;
+    const nonce = req.headers['nexus-request-nonce'];
+    if (typeof nonce === 'string') this.#nonces.set(res, nonce);
     this.requests.push({
       method: req.method ?? 'GET',
       path,

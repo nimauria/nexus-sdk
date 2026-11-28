@@ -11,6 +11,7 @@ import { dirname } from 'node:path';
 import {
   TufClient,
   TufError,
+  keyId,
   rawPublicKey,
   verifyTarget,
   type Envelope,
@@ -120,7 +121,21 @@ export interface NexusClientOptions {
    * lists `nexus/api-keys.json`. Free products never enable it.
    */
   licensed?: boolean;
+  /**
+   * Maximum age (ms, default 1 hour, at most 7 days) of the signed key sets
+   * this client relies on: the API response keys (`nexus/api-keys.json`) and
+   * the licensing keys (`nexus/licensing-keys.json`). Once the last metadata
+   * refresh is older, the client refreshes the metadata before it trusts a
+   * response signature again, and `verifyLease` refreshes it when the network
+   * is allowed, so a revoked key stops being trusted within this bound even
+   * without an update offer. Measured on the A8 trusted clock. Has no effect
+   * on free products.
+   */
+  metadataMaxAgeMs?: number;
 }
+
+const DEFAULT_METADATA_MAX_AGE_MS = 3600_000;
+const MAX_METADATA_MAX_AGE_MS = 7 * 86_400_000;
 
 /** A release whose artifact has been matched against freshly verified, signed TUF targets. */
 export interface VerifiedRelease {
@@ -186,12 +201,18 @@ const STATE = {
   endpoints: 'endpoints.json',
   revocations: 'revocations.json',
   time: 'time.json',
+  /** When the signed key sets were last brought in step with verified targets. */
+  keySync: 'key-sync.json',
+  /** Licensing key ids that a later signed key set no longer lists (revoked). */
+  droppedLicensingKeys: 'licensing-keys-dropped.json',
 } as const;
+
+/** How many dropped licensing key ids are remembered (only used for the reason code). */
+const DROPPED_KEYS_LIMIT = 64;
 
 const DOCUMENT_LIMIT = 256 * 1024;
 
 const API_LIMIT = 2 * 1024 * 1024;
-const LICENSING_KEYS_LIMIT = 256 * 1024;
 
 function toUrl(value: string | URL, what: string): URL {
   let url: URL;
@@ -367,10 +388,27 @@ export class NexusClient {
   #highWaterMs = 0;
   #highWaterSavedMs = 0;
   #highWaterLoaded = false;
+  readonly #metadataMaxAgeMs: number;
+  /** Trusted time (ms) of the last refresh that synced the signed key sets; null = never. */
+  #keySyncMs: number | null = null;
+  #keySyncLoaded = false;
+  /** Cached leases (by sha256) already renewed once because their signing key was revoked. */
+  readonly #renewalAttempts = new Set<string>();
 
   constructor(options: NexusClientOptions) {
     if (!SLUG.test(options.product))
       throw new TypeError('product must be a Nexus slug.');
+    const maxAge = options.metadataMaxAgeMs ?? DEFAULT_METADATA_MAX_AGE_MS;
+    if (
+      typeof maxAge !== 'number' ||
+      !Number.isFinite(maxAge) ||
+      maxAge < 0 ||
+      maxAge > MAX_METADATA_MAX_AGE_MS
+    )
+      throw new TypeError(
+        'metadataMaxAgeMs must be between 0 and 7 days (in milliseconds).',
+      );
+    this.#metadataMaxAgeMs = maxAge;
     this.product = options.product;
     this.#base = toUrl(options.baseUrl, 'baseUrl');
     this.#downloadsBase = options.downloadsBaseUrl
@@ -518,6 +556,49 @@ export class NexusClient {
     }
   }
 
+  // ------------------------------------------------------- key-set freshness
+
+  async #loadKeySync() {
+    if (this.#keySyncLoaded) return;
+    this.#keySyncLoaded = true;
+    const bytes = await this.#store.loadState(STATE.keySync);
+    if (!bytes) return;
+    try {
+      const saved = JSON.parse(Buffer.from(bytes).toString('utf8')) as {
+        syncedAt?: unknown;
+      };
+      const value =
+        typeof saved.syncedAt === 'string' ? Date.parse(saved.syncedAt) : NaN;
+      if (Number.isFinite(value))
+        this.#keySyncMs = Math.max(this.#keySyncMs ?? value, value);
+    } catch {
+      /* unreadable: treated as never synced */
+    }
+  }
+
+  /**
+   * True when the signed key sets (API response keys, licensing keys) are
+   * older than `metadataMaxAgeMs` on the trusted clock, or were never synced.
+   * A sync time ahead of the trusted clock counts as stale too.
+   */
+  async #keysStale(): Promise<boolean> {
+    await this.#loadHighWater();
+    await this.#loadKeySync();
+    if (this.#keySyncMs === null) return true;
+    const age = this.#trustedNow().getTime() - this.#keySyncMs;
+    return age < 0 || age >= this.#metadataMaxAgeMs;
+  }
+
+  async #recordKeySync() {
+    const now = this.#trustedNow().getTime();
+    this.#keySyncMs = now;
+    this.#keySyncLoaded = true;
+    await this.#store.saveState(
+      STATE.keySync,
+      Buffer.from(JSON.stringify({ syncedAt: new Date(now).toISOString() })),
+    );
+  }
+
   // ------------------------------------------------------- lockdown
 
   /**
@@ -657,6 +738,10 @@ export class NexusClient {
    * A5: verifies a response signature with the API keys from the signed
    * target `nexus/api-keys.json`. Successful responses must be signed; error
    * responses are checked when signed (they never authorise anything).
+   * Before a successful response is trusted, a key set older than
+   * `metadataMaxAgeMs` is re-synced (a revoked key leaves the signed set);
+   * when that refresh fails the response is discarded, never verified
+   * against the stale set.
    */
   async #verifyResponse(
     result: { status: number; headers: Headers; body: Buffer },
@@ -665,7 +750,8 @@ export class NexusClient {
     const header = result.headers.get(RESPONSE_SIGNATURE_HEADER);
     const success = result.status >= 200 && result.status < 300;
     if (!header && !success) return;
-    let keys = await this.#apiKeys(false);
+    const stale = success && (await this.#keysStale());
+    let keys = await this.#apiKeys(stale);
     let check = checkResponseSignature(
       header,
       result.status,
@@ -673,7 +759,7 @@ export class NexusClient {
       result.body,
       keys ?? [],
     );
-    if (!check.ok && (check.reason === 'unknown_key' || !keys)) {
+    if (!check.ok && !stale && (check.reason === 'unknown_key' || !keys)) {
       keys = await this.#apiKeys(true);
       check = checkResponseSignature(
         header,
@@ -865,22 +951,40 @@ export class NexusClient {
     return this.#endpoints();
   }
 
-  /** Refreshes TUF metadata (root rotation, timestamp, snapshot, targets) and returns verified targets. */
+  /**
+   * Refreshes TUF metadata (root rotation, timestamp, snapshot, targets) and
+   * returns verified targets. Licensed products also bring the signed
+   * protection documents (`api-keys`, `endpoints`, `revocations`) in step
+   * with the new targets, and a client that uses licensing (cached licensing
+   * keys or lease) its `nexus/licensing-keys.json`: a key revoked on the
+   * server stops being trusted with this refresh. Every document is compared
+   * by hash with its signed target, so any change of the targets is picked up.
+   */
   refreshMetadata(): Promise<TargetsMetadata> {
+    return this.#refreshMetadata(false);
+  }
+
+  #refreshMetadata(licensingKeys: boolean): Promise<TargetsMetadata> {
     return this.#exclusive(async () => {
       let targets: TargetsMetadata;
+      let previous: TargetsMetadata | null;
       try {
         await this.#ensureLoaded();
         await this.#observeTime(this.#now().getTime());
+        previous = this.#tuf.offlineTargets()?.targets ?? null;
         targets = await this.#tuf.refresh();
       } catch (error) {
         throw tufToNexus(error);
       }
+      const lockdown =
+        Object.hasOwn(targets.targets, API_KEYS_TARGET) || this.#licensedOption;
+      const licensing =
+        licensingKeys ||
+        lockdown ||
+        (await this.#store.loadState(STATE.licensingKeys)) !== null ||
+        (await this.#store.loadState(STATE.lease)) !== null;
       // Licensed products: keep the signed protection documents in step with the targets.
-      if (
-        Object.hasOwn(targets.targets, API_KEYS_TARGET) ||
-        this.#licensedOption
-      ) {
+      if (lockdown) {
         await this.#syncDocument(
           targets,
           API_KEYS_TARGET,
@@ -901,8 +1005,85 @@ export class NexusClient {
         );
         await this.#assertEndpointAllowed();
       }
+      if (licensing) await this.#syncLicensingKeys(previous, targets);
+      // Free products that do not use licensing hold no key sets to keep fresh.
+      if (lockdown || licensing) await this.#recordKeySync();
       return targets;
     });
+  }
+
+  /**
+   * Brings the cached `nexus/licensing-keys.json` in step with the verified
+   * targets. Key ids the new set no longer lists are remembered, so a lease
+   * signed by such a (revoked) key reports `signing_key_revoked`.
+   */
+  async #syncLicensingKeys(
+    previous: TargetsMetadata | null,
+    targets: TargetsMetadata,
+  ) {
+    // Only a cached set that matched the previously verified targets counts.
+    let before = await this.#store.loadState(STATE.licensingKeys);
+    const was =
+      previous && Object.hasOwn(previous.targets, LICENSING_KEYS_TARGET)
+        ? previous.targets[LICENSING_KEYS_TARGET]!
+        : null;
+    try {
+      if (!before || !was) throw new Error('not verified');
+      verifyTarget(was, {
+        length: before.length,
+        sha256: createHash('sha256').update(before).digest('hex'),
+      });
+    } catch {
+      before = null;
+    }
+    await this.#syncDocument(
+      targets,
+      LICENSING_KEYS_TARGET,
+      STATE.licensingKeys,
+      (b) => {
+        parseLicensingKeys(b);
+        return 0; // no document version: the targets version protects against rollback
+      },
+    );
+    const after = await this.#store.loadState(STATE.licensingKeys);
+    if (!before || !after || Buffer.from(before).equals(after)) return;
+    const ids = (bytes: Uint8Array) => {
+      try {
+        return parseLicensingKeys(bytes).map((k) => keyId(k));
+      } catch {
+        return [];
+      }
+    };
+    const current = new Set(ids(after));
+    const dropped = ids(before).filter((id) => !current.has(id));
+    const known = (await this.#droppedLicensingKeys()).filter(
+      (id) => !current.has(id), // a key listed again is trusted again
+    );
+    const merged = [...new Set([...known, ...dropped])].slice(
+      -DROPPED_KEYS_LIMIT,
+    );
+    await this.#store.saveState(
+      STATE.droppedLicensingKeys,
+      Buffer.from(JSON.stringify({ keyids: merged })),
+    );
+  }
+
+  async #droppedLicensingKeys(): Promise<string[]> {
+    const bytes = await this.#store.loadState(STATE.droppedLicensingKeys);
+    if (!bytes) return [];
+    try {
+      const value = JSON.parse(Buffer.from(bytes).toString('utf8')) as {
+        keyids?: unknown;
+      };
+      return Array.isArray(value.keyids)
+        ? value.keyids.filter(
+            (id): id is string =>
+              typeof id === 'string' && /^[0-9a-f]{64}$/.test(id),
+          )
+        : [];
+    } catch {
+      return [];
+    }
   }
 
   #verifyRelease(
@@ -1602,47 +1783,37 @@ export class NexusClient {
     }
   }
 
-  /** Refreshes TUF metadata, downloads `nexus/licensing-keys.json` and verifies it against its signed target. */
+  /**
+   * Refreshes TUF metadata, downloads `nexus/licensing-keys.json` when the
+   * cached copy does not match its signed target, and returns the verified
+   * keys. `refreshMetadata()` does the same for clients that use licensing.
+   */
   async refreshLicensingKeys(): Promise<TufKey[]> {
-    await this.refreshMetadata();
-    const target = this.#tuf.getTarget(LICENSING_KEYS_TARGET);
+    const targets = await this.#refreshMetadata(true);
+    const target = Object.hasOwn(targets.targets, LICENSING_KEYS_TARGET)
+      ? targets.targets[LICENSING_KEYS_TARGET]!
+      : null;
     if (!target)
       throw new NexusVerificationError(
         'licensing_keys_unavailable',
         'The signed targets do not include licensing keys.',
       );
-    if (target.length > LICENSING_KEYS_LIMIT)
+    const bytes = await this.#store.loadState(STATE.licensingKeys);
+    try {
+      if (!bytes) throw new Error('The licensing keys were not stored.');
+      verifyTarget(target, {
+        length: bytes.length,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+      });
+      return parseLicensingKeys(bytes);
+    } catch (cause) {
+      // A concurrent refresh moved the targets on: the next call syncs again.
       throw new NexusVerificationError(
         'licensing_keys_unavailable',
-        'The signed licensing keys document is too large.',
-      );
-    const url = joinUrl(
-      this.#downloadsBase,
-      'downloads/v1',
-      this.product,
-      target.hashes.sha256,
-      'licensing-keys.json',
-    );
-    const result = await this.#transport.fetchBytes(url, target.length, {
-      redirects: 'verified-content',
-    });
-    if (result.status !== 200)
-      throw errorForStatus(result.status, result.headers, result.body);
-    try {
-      verifyTarget(target, {
-        length: result.body.length,
-        sha256: createHash('sha256').update(result.body).digest('hex'),
-      });
-    } catch (cause) {
-      throw new NexusVerificationError(
-        'hash_mismatch',
         'The licensing keys do not match their signed target.',
         { cause },
       );
     }
-    const keys = parseLicensingKeys(result.body);
-    await this.#store.saveState(STATE.licensingKeys, result.body);
-    return keys;
   }
 
   /** The cached lease envelope, if any. */
@@ -1660,17 +1831,32 @@ export class NexusClient {
 
   /**
    * Verifies a lease (default: the cached one). Licensing keys are trusted
-   * only through the signed TUF target `nexus/licensing-keys.json`. Works
-   * fully offline from cached keys and the cached lease; with
-   * `allowNetwork` (default true) it fetches keys when none are cached or the
-   * lease is signed by a key not in the cache.
+   * only through the signed TUF target `nexus/licensing-keys.json`, as of the
+   * last metadata refresh. Works fully offline from cached keys and the
+   * cached lease; with `allowNetwork` (default true) it refreshes the
+   * metadata when the key set is older than `metadataMaxAgeMs` (best effort:
+   * offline, the last verified set applies) and fetches keys when none are
+   * cached or the lease is signed by a key not in the cache.
+   *
+   * A lease signed only by a key that the signed set no longer lists
+   * (revoked) is `invalid` with reason `signing_key_revoked`: its contents
+   * cannot be trusted any more. For the cached lease, when the network is
+   * allowed, the client renews it once online (`refreshLease`) and reports
+   * the renewed lease; if that fails the lease stays `invalid`.
    */
   async verifyLease(
     lease?: unknown,
     at?: Date,
     options: { allowNetwork?: boolean } = {},
   ): Promise<LeaseVerification> {
-    const result = await this.#verifyLease(lease, at, options);
+    let result = await this.#verifyLease(lease, at, options);
+    if (
+      lease === undefined &&
+      result.reason === 'signing_key_revoked' &&
+      options.allowNetwork !== false &&
+      (await this.#renewRevokedLease())
+    )
+      result = await this.#verifyLease(undefined, at, { allowNetwork: false });
     if (!result.lease || result.state === 'invalid') return result;
     // C: the signed revocation list reaches the app with its next metadata refresh.
     const revocations = await this.revocations();
@@ -1712,12 +1898,21 @@ export class NexusClient {
         : null,
       now,
     };
+    let fresh = false;
+    if (options.allowNetwork !== false && (await this.#keysStale())) {
+      try {
+        await this.#refreshMetadata(true);
+        fresh = true;
+      } catch {
+        /* offline or failing: the last verified key set applies */
+      }
+    }
     let keys = await this.#cachedLicensingKeys();
     let result = keys
       ? evaluateLease(envelope, { ...expectation, keys })
       : null;
     const needsKeys = !result || result.reason === 'bad_signature';
-    if (needsKeys && options.allowNetwork !== false) {
+    if (needsKeys && options.allowNetwork !== false && !(fresh && result)) {
       try {
         keys = await this.refreshLicensingKeys();
         result = evaluateLease(envelope, { ...expectation, keys });
@@ -1736,13 +1931,59 @@ export class NexusClient {
         }
       }
     }
-    return (
-      result ?? {
+    if (!result)
+      return {
         state: 'invalid',
         reason: 'licensing_keys_unavailable',
         lease: null,
-      }
+      };
+    if (result.reason === 'bad_signature' && keys)
+      return this.#revokedSigner(envelope, keys, result);
+    return result;
+  }
+
+  /**
+   * Classifies a lease that fails signature verification: when every key id
+   * it is signed with has left the signed licensing key set (and was listed
+   * in it before), the reason is `signing_key_revoked`. Either way the lease
+   * stays `invalid`; the reason only tells the app to renew it online.
+   */
+  async #revokedSigner(
+    envelope: unknown,
+    keys: readonly TufKey[],
+    result: LeaseVerification,
+  ): Promise<LeaseVerification> {
+    const signatures = (envelope as { signatures?: unknown }).signatures;
+    if (!Array.isArray(signatures) || signatures.length === 0) return result;
+    const ids = signatures.map((s) =>
+      s && typeof (s as { keyid?: unknown }).keyid === 'string'
+        ? (s as { keyid: string }).keyid
+        : '',
     );
+    const current = new Set(keys.map((k) => keyId(k)));
+    const dropped = new Set(await this.#droppedLicensingKeys());
+    if (ids.some((id) => current.has(id)) || !ids.some((id) => dropped.has(id)))
+      return result;
+    return { state: 'invalid', reason: 'signing_key_revoked', lease: null };
+  }
+
+  /**
+   * Renews the cached lease online because its signing key was revoked: at
+   * most once per cached lease and client instance. True when a renewed
+   * lease was verified and stored.
+   */
+  async #renewRevokedLease(): Promise<boolean> {
+    const bytes = await this.#store.loadState(STATE.lease);
+    if (!bytes) return false;
+    const id = createHash('sha256').update(bytes).digest('hex');
+    if (this.#renewalAttempts.has(id)) return false;
+    this.#renewalAttempts.add(id);
+    try {
+      await this.refreshLease();
+      return true;
+    } catch {
+      return false; // unavailable, refused or not verifiable: the lease stays invalid
+    }
   }
 
   async #acceptLease(raw: unknown): Promise<{

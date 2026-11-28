@@ -333,6 +333,16 @@ signed over canonical JSON by a licensing key:
   timestamps.
 - A lease is valid offline until `validUntil`; the offline window is set per
   product or licence. After `refreshAfter` the client should refresh it.
+- The licensing keys are those of `nexus/licensing-keys.json` as of the
+  client's last metadata refresh. Clients that hold a lease re-sync that
+  document with every metadata refresh and, when online, once their copy is
+  older than a bound (1 hour by default in the TypeScript SDK).
+- A lease signed only by a key that the current set no longer lists (a
+  revoked licensing key) is invalid (`signing_key_revoked`), offline too: its
+  contents can no longer be trusted. The client renews it online
+  (`POST /api/licensing/v1/lease`) and treats it as invalid until that
+  succeeds. A client that cannot reach the server cannot learn of a
+  revocation and keeps the offline rules above.
 - `sequence` increases with every lease issued for an activation. Clients
   send the sequence of the lease they hold as `leaseSequence` when
   refreshing.
@@ -432,7 +442,18 @@ It lists active and retired keys, never revoked ones. In lockdown every 2xx
 API response must carry a signature that verifies for the nonce of _this_
 request; otherwise the client discards it (`response_signature_invalid`).
 Unsigned error responses are reported as errors and never authorise
-anything. Streams (artifact bytes, TUF metadata) are not signed this way;
+anything.
+
+The client re-syncs `nexus/api-keys.json` with every metadata refresh
+(comparing it by hash with its signed target), when a response names an
+unknown `keyid`, and before it trusts a 2xx response when its copy is older
+than a bound (1 hour by default in the TypeScript SDK, measured on the
+client's trusted clock). If that refresh fails, the response is discarded
+rather than verified against the stale set. A revoked key therefore stops
+being accepted with the next metadata refresh, at the latest after the
+bound.
+
+Streams (artifact bytes, TUF metadata) are not signed this way;
 they are verified against signed TUF targets.
 
 ### Signed endpoint configuration
