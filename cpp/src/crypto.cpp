@@ -10,7 +10,10 @@
 #pragma GCC diagnostic ignored "-Wsign-conversion"
 #pragma GCC diagnostic ignored "-Wshadow"
 #pragma GCC diagnostic ignored "-Wold-style-cast"
+#if !defined(__clang__)
+// GCC-only warning group: clang rejects unknown groups under -Werror.
 #pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif
 #endif
 #include "picosha2/picosha2.h"
 #if defined(_MSC_VER)

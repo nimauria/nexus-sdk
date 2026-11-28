@@ -18,7 +18,7 @@ struct LicensingFixture : test::TufFixture {
   LicensingFixture() {
     test::serve_repo(transport);
     transport.routes[keys_url()] =
-        test::Route{200, test::fixture(test::manifest().at("licensingKeys").at("file").get<std::string>()), {}};
+        test::make_route(200, test::fixture(test::manifest().at("licensingKeys").at("file").get<std::string>()));
   }
   LicensingKeys fetch() {
     client->refresh();

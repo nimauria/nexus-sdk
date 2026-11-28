@@ -54,11 +54,12 @@ template <typename A, typename B> std::string describe(const A &a, const B &b) {
       ::test::fail(__FILE__, __LINE__, "CHECK(" #cond ") failed");                                 \
   } while (0)
 
+/// Operands are copied: `a` may refer into a temporary (e.g. `*optional_returning_call()`).
 #define CHECK_EQ(a, b)                                                                             \
   do {                                                                                             \
     ++::test::check_count();                                                                       \
-    const auto &check_a_ = (a);                                                                    \
-    const auto &check_b_ = (b);                                                                    \
+    const auto check_a_ = (a);                                                                     \
+    const auto check_b_ = (b);                                                                     \
     if (!(check_a_ == check_b_))                                                                   \
       ::test::fail(__FILE__, __LINE__,                                                             \
                    "CHECK_EQ(" #a ", " #b ") failed" + ::test::describe(check_a_, check_b_));      \

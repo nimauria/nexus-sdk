@@ -60,7 +60,7 @@ std::int64_t days_from_civil(std::int64_t y, unsigned m, unsigned d) {
   y -= m <= 2;
   const std::int64_t era = (y >= 0 ? y : y - 399) / 400;
   const auto yoe = static_cast<unsigned>(y - era * 400);
-  const unsigned doy = (153 * (m + (m > 2 ? static_cast<unsigned>(-3) : 9)) + 2) / 5 + d - 1;
+  const unsigned doy = (153 * (m + (m > 2 ? static_cast<unsigned>(-3) : 9u)) + 2) / 5 + d - 1;
   const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
   return era * 146097 + static_cast<std::int64_t>(doe) - 719468;
 }
@@ -125,7 +125,8 @@ std::string format_utc(UnixSeconds seconds) {
   std::int64_t y = 0;
   unsigned m = 0, d = 0;
   civil_from_days(days, y, m, d);
-  char buffer[32];
+  // Sized for the widest possible values (gcc -Wformat-truncation).
+  char buffer[96];
   std::snprintf(buffer, sizeof buffer, "%04lld-%02u-%02uT%02lld:%02lld:%02lldZ",
                 static_cast<long long>(y), m, d, static_cast<long long>(rest / 3600),
                 static_cast<long long>((rest % 3600) / 60), static_cast<long long>(rest % 60));
@@ -181,7 +182,7 @@ namespace {
 std::string random_suffix() {
   std::random_device device;
   std::uniform_int_distribution<unsigned> dist(0, 0xffff);
-  char buffer[24];
+  char buffer[40];
   std::snprintf(buffer, sizeof buffer, "%04x%04x%04x", dist(device), dist(device), dist(device));
   return buffer;
 }

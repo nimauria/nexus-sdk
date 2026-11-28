@@ -4,10 +4,14 @@
 #include "harness.hpp"
 #include "nexus/nexus.hpp"
 #include <algorithm>
+#include <cctype>
+#include <cstdint>
 #include <deque>
 #include <fstream>
 #include <map>
 #include <random>
+#include <string>
+#include <utility>
 
 namespace test {
 
@@ -75,6 +79,14 @@ struct Route {
   std::deque<int> status_queue;  ///< Statuses returned (with empty bodies) before `status`.
   bool network_error = false;    ///< Throw a connection failure.
 };
+
+/// A plain route: `status` with `body`, every other option at its default.
+inline Route make_route(int status, std::string body) {
+  Route route;
+  route.status = status;
+  route.body = std::move(body);
+  return route;
+}
 
 struct LoggedRequest {
   std::string method, url, body;
@@ -179,10 +191,10 @@ inline void serve_repo(FakeTransport &transport,
                        const std::vector<std::string> &hidden = {}) {
   for (const auto &entry : std::filesystem::directory_iterator(fixtures() / "repo")) {
     const auto name = entry.path().filename().u8string();
-    transport.routes[tuf_url(name)] = Route{200, read_bytes(entry.path()), {}};
+    transport.routes[tuf_url(name)] = make_route(200, read_bytes(entry.path()));
   }
   for (const auto &[name, file] : overrides)
-    transport.routes[tuf_url(name)] = Route{200, fixture(file), {}};
+    transport.routes[tuf_url(name)] = make_route(200, fixture(file));
   for (const auto &name : hidden)
     transport.routes.erase(tuf_url(name));
 }
@@ -230,7 +242,7 @@ inline Route &serve_artifact(FakeTransport &transport, const nlohmann::json &art
                      return "downloads/v1/" + file.substr(std::string("downloads/").size());
                    }();
   auto &route = transport.routes[url];
-  route = Route{200, fixture(artifact.at("file").get<std::string>()), {}};
+  route = make_route(200, fixture(artifact.at("file").get<std::string>()));
   return route;
 }
 

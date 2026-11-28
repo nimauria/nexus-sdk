@@ -31,7 +31,7 @@ struct UpdateFixture : test::TufFixture {
     respond(test::fixture("responses/update-available.json"));
   }
   void respond(const std::string &body, int status = 200) {
-    transport.routes[check_url()] = test::Route{status, body, {}};
+    transport.routes[check_url()] = test::make_route(status, body);
   }
   void respond(const json &document) { respond(document.dump()); }
 };
@@ -401,7 +401,7 @@ TEST_CASE(download_never_sends_token_to_other_hosts) {
   auto doc = test::fixture_json("responses/update-available.json");
   doc["update"]["release"]["artifact"]["url"] = cdn;
   f.respond(doc);
-  f.transport.routes[cdn] = test::Route{200, test::fixture(a.at("file").get<std::string>()), {}};
+  f.transport.routes[cdn] = test::make_route(200, test::fixture(a.at("file").get<std::string>()));
   const auto offers = f.updates.check_and_verify(fixture_request()).downloads;
   CHECK_EQ(offers[1].download_url, cdn);
   test::TempDir dir;
