@@ -17,9 +17,9 @@ jobs:
     name: TypeScript (typecheck, lint, tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -46,13 +46,57 @@ jobs:
             os: ubuntu-latest
             cmake_args: -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install libcurl (builds the optional curl example)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libcurl4-openssl-dev
       - name: Configure
         run: cmake -S cpp -B cpp/out/build -DCMAKE_BUILD_TYPE=Debug ${{ matrix.cmake_args }}
       - name: Build
-        run: cmake --build cpp/out/build --config Debug --parallel
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/build.log"
+          if cmake --build cpp/out/build --config Debug --parallel 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          # Turn compiler diagnostics into workflow annotations, so they are
+          # visible on the run page (and through the API) without opening logs.
+          # GCC/Clang: file:line:col: error: msg   MSVC: file(line,col): error C1234: msg
+          # GitHub shows at most 10 error annotations per step: the first 9
+          # unique diagnostics get their own, the last one lists up to 50.
+          workspace="${GITHUB_WORKSPACE//\\//}/"
+          gnu='^(.+):([0-9]+):([0-9]+): (fatal error|error|warning): (.*)$'
+          msvc='^ *(.+)\(([0-9]+)(,([0-9]+))?\): (fatal error|error|warning) ([A-Za-z]+[0-9]+: .*)$'
+          count=0
+          summary=''
+          while IFS= read -r line; do
+            line="${line%$'\r'}"
+            if [[ $line =~ $gnu ]]; then
+              file="${BASH_REMATCH[1]}" row="${BASH_REMATCH[2]}" col="${BASH_REMATCH[3]}"
+              kind="${BASH_REMATCH[4]}" message="${BASH_REMATCH[5]}"
+            elif [[ $line =~ $msvc ]]; then
+              file="${BASH_REMATCH[1]}" row="${BASH_REMATCH[2]}" col="${BASH_REMATCH[4]:-1}"
+              kind="${BASH_REMATCH[5]}" message="${BASH_REMATCH[6]% \[*\]}"
+            else
+              continue
+            fi
+            file="${file//\\//}"
+            file="${file#"$workspace"}"
+            message="${message//%/%25}"
+            count=$((count + 1))
+            if [ "$count" -le 9 ]; then
+              echo "::error file=${file},line=${row},col=${col}::${kind}: ${message}"
+            fi
+            if [ "$count" -le 50 ]; then
+              summary+="${file}:${row}:${col}: ${kind}: ${message}%0A"
+            fi
+          done < <(awk '!seen[$0]++' "$log")
+          if [ "$count" -eq 0 ]; then
+            summary="$(tail -n 30 "$log" | tr -d '\r' | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+            echo "::error title=Build failed::No compiler diagnostics recognised; last lines:%0A${summary}"
+          else
+            echo "::error title=Build failed (${count} diagnostics)::${summary}"
+          fi
+          exit 1
       - name: Test
         run: ctest --test-dir cpp/out/build -C Debug --output-on-failure
