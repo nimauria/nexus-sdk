@@ -546,6 +546,57 @@ describe('resumable downloads', () => {
     expect((await readFile(again.path)).equals(content)).toBe(true);
   });
 
+  it('keeps bytes that arrived before the connection broke, however slow the disk', async () => {
+    const { fake, dir, makeClient } = await setup();
+    const content = packageFor('1.6.1.5', {
+      'big.bin': randomBytes(80_000).toString('base64'),
+    });
+    await fake.publishRelease({
+      component: 'server',
+      version: '1.6.1.5',
+      content,
+    });
+    // The first download delivers 1000 bytes and then breaks one event-loop
+    // turn later, before any disk I/O (the sidecar fsync) can complete. An
+    // errored stream drops chunks nobody has read yet, so the client must
+    // read them before it touches the disk.
+    let broken = false;
+    const client = makeClient({
+      fetch: async (input, init) => {
+        const response = await fetch(input, init);
+        if (broken || !String(input).includes('/downloads/v1/'))
+          return response;
+        broken = true;
+        const bytes = Buffer.from(await response.arrayBuffer());
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(bytes.subarray(0, 1000));
+            setImmediate(() => controller.error(new TypeError('terminated')));
+          },
+        });
+        return new Response(body, {
+          status: response.status,
+          headers: response.headers,
+        });
+      },
+    });
+    const result = available(await client.checkForUpdate(request));
+    const destination = join(dir, 'server.tar.gz');
+    const error = await rejection(
+      client.downloadArtifact(result.offer, destination),
+    );
+    expect(error).toBeInstanceOf(NexusUnavailableError);
+    expect((await stat(`${destination}.partial`)).size).toBe(1000);
+
+    const done = await client.downloadArtifact(result.offer, destination);
+    expect(done.resumed).toBe(true);
+    expect(fake.download.log.at(-1)).toMatchObject({
+      range: 'bytes=1000-',
+      status: 206,
+    });
+    expect((await readFile(destination)).equals(content)).toBe(true);
+  });
+
   it('discards a partial file that belongs to a different artifact', async () => {
     const { fake, dir, client } = await setup();
     const content = packageFor('1.6.1.5');

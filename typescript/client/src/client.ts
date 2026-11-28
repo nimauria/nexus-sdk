@@ -255,6 +255,90 @@ function nexusCustom(target: TargetFile): Record<string, unknown> | null {
     : null;
 }
 
+/** How far a download's network reads may run ahead of its disk writes. */
+const DOWNLOAD_READ_AHEAD = 8 * 1024 * 1024;
+
+interface BodyDrain {
+  /**
+   * The next chunk, or `null` at the end of the body. A stream error is
+   * thrown only after every chunk that arrived before it has been returned.
+   */
+  next(): Promise<Uint8Array | null>;
+  cancel(): Promise<void>;
+}
+
+/**
+ * Starts reading `body` immediately and keeps reading while the caller is busy
+ * with the disk (sidecar fsync, file writes). An errored ReadableStream drops
+ * the chunks still queued in it, so bytes that had already arrived would be
+ * lost if the connection broke before they were read, and the next resume
+ * would start from an earlier offset (or from zero) than it could.
+ */
+function drainEagerly(
+  body: ReadableStream<Uint8Array> | null,
+  onChunk: () => void,
+): BodyDrain {
+  const reader = body?.getReader();
+  const queue: Uint8Array[] = [];
+  let queued = 0;
+  let finished = !reader;
+  let cancelled = false;
+  let failure: { cause: unknown } | null = null;
+  let wakeReader: (() => void) | null = null;
+  let wakePump: (() => void) | null = null;
+  const wake = () => {
+    wakeReader?.();
+    wakeReader = null;
+  };
+  const makeRoom = () => {
+    wakePump?.();
+    wakePump = null;
+  };
+  if (reader)
+    void (async () => {
+      try {
+        while (!cancelled) {
+          if (queued >= DOWNLOAD_READ_AHEAD) {
+            await new Promise<void>((resolve) => (wakePump = resolve));
+            continue;
+          }
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          onChunk();
+          queue.push(chunk.value);
+          queued += chunk.value.length;
+          wake();
+        }
+      } catch (cause) {
+        failure = { cause };
+      } finally {
+        finished = true;
+        wake();
+      }
+    })();
+  return {
+    async next() {
+      while (queue.length === 0 && !finished)
+        await new Promise<void>((resolve) => (wakeReader = resolve));
+      const chunk = queue.shift();
+      if (chunk) {
+        queued -= chunk.length;
+        makeRoom();
+        return chunk;
+      }
+      if (failure) throw failure.cause;
+      return null;
+    },
+    async cancel() {
+      cancelled = true;
+      queue.length = 0;
+      queued = 0;
+      makeRoom();
+      await reader?.cancel().catch(() => {});
+    },
+  };
+}
+
 /**
  * Nexus client for Node-based products. Every offer from the API is treated
  * as a hint: it is accepted only after it matches freshly verified, signed
@@ -1138,21 +1222,27 @@ export class NexusClient {
           throw errorForStatus(response.status, response.headers, body);
         }
         etag = responseEtag ?? etag;
-        await writeFileAtomic(
-          sidecar,
-          Buffer.from(
-            JSON.stringify({ sha256: expected, length: target.length, etag }),
-          ),
-        );
-        offset = await this.#appendBody(
-          response,
-          partial,
-          offset,
-          target.length,
-          touch,
-          options.onProgress,
-          resumed,
-        );
+        // Read the body from now on, so bytes that arrive while the sidecar
+        // is synced to disk survive a connection that drops in the meantime.
+        const body = drainEagerly(response.body, touch);
+        try {
+          await writeFileAtomic(
+            sidecar,
+            Buffer.from(
+              JSON.stringify({ sha256: expected, length: target.length, etag }),
+            ),
+          );
+          offset = await this.#appendBody(
+            body,
+            partial,
+            offset,
+            target.length,
+            options.onProgress,
+            resumed,
+          );
+        } finally {
+          await body.cancel();
+        }
       } finally {
         clearTimeout(timer);
       }
@@ -1181,47 +1271,39 @@ export class NexusClient {
   }
 
   async #appendBody(
-    response: Response,
+    body: BodyDrain,
     partial: string,
     offset: number,
     total: number,
-    touch: () => void,
     onProgress: ((progress: DownloadProgress) => void) | undefined,
     resumed: boolean,
   ): Promise<number> {
     const handle = await open(partial, offset === 0 ? 'w' : 'a', 0o600);
     let written = offset;
     try {
-      if (!response.body) return written;
-      const reader = response.body.getReader();
-      try {
-        for (;;) {
-          let chunk: Awaited<ReturnType<typeof reader.read>>;
-          try {
-            chunk = await reader.read();
-          } catch (cause) {
-            // Keep the partial file: the next call resumes from here.
-            throw new NexusUnavailableError(
-              'The download was interrupted; it can be resumed.',
-              { cause },
-            );
-          }
-          if (chunk.done) break;
-          touch();
-          if (written + chunk.value.length > total) {
-            await handle.close().catch(() => {});
-            await rm(partial, { force: true });
-            throw new NexusVerificationError(
-              'length_mismatch',
-              'The server sent more data than the signed target length.',
-            );
-          }
-          await handle.write(chunk.value);
-          written += chunk.value.length;
-          onProgress?.({ receivedBytes: written, totalBytes: total, resumed });
+      for (;;) {
+        let chunk: Uint8Array | null;
+        try {
+          chunk = await body.next();
+        } catch (cause) {
+          // Keep the partial file: the next call resumes from here.
+          throw new NexusUnavailableError(
+            'The download was interrupted; it can be resumed.',
+            { cause },
+          );
         }
-      } finally {
-        await reader.cancel().catch(() => {});
+        if (chunk === null) break;
+        if (written + chunk.length > total) {
+          await handle.close().catch(() => {});
+          await rm(partial, { force: true });
+          throw new NexusVerificationError(
+            'length_mismatch',
+            'The server sent more data than the signed target length.',
+          );
+        }
+        await handle.write(chunk);
+        written += chunk.length;
+        onProgress?.({ receivedBytes: written, totalBytes: total, resumed });
       }
       await handle.sync();
     } finally {
